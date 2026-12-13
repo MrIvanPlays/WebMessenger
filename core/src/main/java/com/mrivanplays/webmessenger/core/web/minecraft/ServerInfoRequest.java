@@ -72,8 +72,8 @@ public class ServerInfoRequest extends MessengerHttpHandler {
             if (!getPlugin().getDataProvider().type().isProxy()) {
                 this.handleGenericErrorResponse(
                         exchange,
-                        "Server is not a proxy and cannot provide information for server :" + serverNameAttr,
-                        403);
+                        "Server is not a proxy and cannot provide information for server: " + serverNameAttr,
+                        400);
                 return;
             }
             ServerInfo serverInfo = getPlugin().getDataProvider().serverInfo(serverNameAttr);
@@ -96,7 +96,7 @@ public class ServerInfoRequest extends MessengerHttpHandler {
             responseBody.addProperty("motd", ping.motd());
             responseBody.addProperty("online", ping.online());
             JsonArray players = new JsonArray();
-            for (PlayerInfo playerInfo : getPlugin().getDataProvider().connectedPlayers()) {
+            for (PlayerInfo playerInfo : serverInfo.connectedPlayers()) {
                 JsonObject playerObj = new JsonObject();
                 playerObj.addProperty("name", playerInfo.name());
                 playerObj.addProperty("uuid", playerInfo.uuid().toString());

@@ -33,8 +33,14 @@ import java.io.IOException;
 import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class RetrieveCookieRequest extends MessengerHttpHandler {
+
+    /** How long to wait for the player's client to answer the cookie request. */
+    public static final long TIMEOUT_SECONDS = 10;
 
     private final RequestMetadata metadata;
 
@@ -59,16 +65,17 @@ public class RetrieveCookieRequest extends MessengerHttpHandler {
         var uuidAttr = attributes.get("uuid");
 
         if (nameAttr == null && uuidAttr == null) {
-            super.handleGenericErrorResponse(exchange, "No name or uuid of a player provided", 404);
+            super.handleGenericErrorResponse(exchange, "No name or uuid of a player provided", 400);
             return;
         }
         var cookieIdAttr = attributes.get("cookieId");
         if (cookieIdAttr == null) {
-            super.handleGenericErrorResponse(exchange, "No cookie id provided", 404);
+            super.handleGenericErrorResponse(exchange, "No cookie id provided", 400);
             return;
         }
-        if (!cookieIdAttr.contains(":")) {
-            super.handleGenericErrorResponse(exchange, "Expected key:value cookie id style, got " + cookieIdAttr, 400);
+        if (!Utils.isValidCookieId(cookieIdAttr)) {
+            super.handleGenericErrorResponse(
+                    exchange, "Expected namespace:path cookie id style, got " + cookieIdAttr, 400);
             return;
         }
         Either<String, UUID> reqInfo;
@@ -90,8 +97,18 @@ public class RetrieveCookieRequest extends MessengerHttpHandler {
         return this.getPlugin()
                 .getDataProvider()
                 .retrieveCookieFor(reqInfo, cookieIdAttr)
-                .thenApply(b -> {
+                .orTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .handle((b, ex) -> {
                     JsonObject response = new JsonObject();
+                    if (ex != null) {
+                        Throwable cause =
+                                ex instanceof CompletionException && ex.getCause() != null ? ex.getCause() : ex;
+                        if (cause instanceof TimeoutException) {
+                            response.addProperty("message", "The player's client did not answer in time");
+                            return new TwoValue<>(response, 504);
+                        }
+                        throw ex instanceof CompletionException ce ? ce : new CompletionException(ex);
+                    }
                     if (b == null) {
                         response.addProperty("message", "No cookie " + cookieIdAttr + " found for the provided player");
                         return new TwoValue<>(response, 404);

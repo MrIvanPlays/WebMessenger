@@ -25,6 +25,7 @@ import com.google.gson.JsonObject;
 import com.mrivanplays.webmessenger.api.request.RequestMetadata;
 import com.mrivanplays.webmessenger.core.WebMessengerPlugin;
 import com.mrivanplays.webmessenger.core.util.Either;
+import com.mrivanplays.webmessenger.core.util.Utils;
 import com.mrivanplays.webmessenger.core.web.MessengerHttpHandler;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
@@ -57,37 +58,31 @@ public class StoreCookieRequest extends MessengerHttpHandler {
     protected void handle0(HttpExchange exchange) throws IOException {
         JsonObject object = this.readJsonObject(exchange);
         if (object == null) return; // exchange is already handled by readJsonObject
-        boolean fail = false;
-        var failedAt = "";
         for (var expected : EXPECTED_BODY_KEYS) {
-            if (!object.has(expected)) {
-                fail = true;
-                failedAt = expected;
-                break;
+            String value = stringField(object, expected);
+            if (value == null || value.isEmpty()) {
+                this.handleGenericErrorResponse(
+                        exchange, "Expected '" + expected + "' to be a non-empty string in the POST body", 400);
+                return;
             }
-        }
-        if (fail) {
-            this.handleGenericErrorResponse(
-                    exchange, "Expected " + failedAt + " to be present in POST body, got null", 400);
-            return;
         }
         var info = this.resolveRequestInfo(object);
         if (info == null) {
             this.handleGenericErrorResponse(
                     exchange,
-                    "Expected NAME or UUID for playerDataType, got: "
-                            + object.get("playerDataType").getAsString(),
+                    "Expected playerDataType 'name' or 'uuid' and a matching forPlayer, got: "
+                            + stringField(object, "playerDataType"),
                     400);
             return;
         }
-        String cookieId = object.get("cookieId").getAsString();
-        if (!cookieId.contains(":")) {
-            this.handleGenericErrorResponse(exchange, "Expected key:value for cookie id, got " + cookieId, 400);
+        String cookieId = stringField(object, "cookieId");
+        if (!Utils.isValidCookieId(cookieId)) {
+            this.handleGenericErrorResponse(exchange, "Expected namespace:path for cookie id, got " + cookieId, 400);
             return;
         }
         byte[] data;
         try {
-            data = Base64.getDecoder().decode(object.get("data").getAsString());
+            data = Base64.getDecoder().decode(stringField(object, "data"));
         } catch (IllegalArgumentException e) {
             this.handleGenericErrorResponse(exchange, "Provided data is not in a valid Base64 scheme", 400);
             return;
@@ -105,8 +100,8 @@ public class StoreCookieRequest extends MessengerHttpHandler {
     }
 
     private Either<String, UUID> resolveRequestInfo(JsonObject object) {
-        var dataType = object.get("playerDataType").getAsString();
-        var parse = object.get("forPlayer").getAsString();
+        var dataType = stringField(object, "playerDataType");
+        var parse = stringField(object, "forPlayer");
         if (dataType.equalsIgnoreCase("uuid")) {
             try {
                 return Either.right(UUID.fromString(parse));

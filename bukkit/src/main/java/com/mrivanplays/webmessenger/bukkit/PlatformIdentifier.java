@@ -32,7 +32,8 @@ public class PlatformIdentifier {
             return platform;
         }
         try {
-            Class.forName("com.destroystokyo.paper.PaperConfig");
+            // com.destroystokyo.paper.PaperConfig is deprecated for removal; detect the current config system
+            Class.forName("io.papermc.paper.configuration.GlobalConfiguration");
             platform = Platform.PAPER_LIKE;
         } catch (ClassNotFoundException e) {
             platform = Platform.BUKKIT_LIKE;

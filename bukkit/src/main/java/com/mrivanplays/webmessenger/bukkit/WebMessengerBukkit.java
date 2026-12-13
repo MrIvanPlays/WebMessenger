@@ -33,7 +33,7 @@ public final class WebMessengerBukkit extends JavaPlugin {
     public void onEnable() {
         plugin = new WebMessengerPlugin(
                 PluginLogger.fromJavaLogger(getLogger()),
-                getDataPath(),
+                getDataFolder().toPath(),
                 getDescription().getVersion());
         plugin.setAsyncExecutor(r -> getServer().getScheduler().runTaskAsynchronously(this, r));
         plugin.setDataProvider(new BukkitDataProvider(this));

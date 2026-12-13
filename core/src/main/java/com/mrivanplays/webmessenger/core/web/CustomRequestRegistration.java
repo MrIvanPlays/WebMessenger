@@ -65,6 +65,6 @@ public class CustomRequestRegistration extends MessengerHttpHandler {
             }
         }
 
-        request.handle(new RequestResponseContextImpl(exchange, gson, request.metadata()));
+        request.handle(new RequestResponseContextImpl(exchange, gson, request.metadata(), clientAddress(exchange)));
     }
 }

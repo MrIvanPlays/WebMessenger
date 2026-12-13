@@ -23,6 +23,7 @@ package com.mrivanplays.webmessenger.velocity;
 
 import com.mrivanplays.webmessenger.core.WebMessengerPlugin;
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.player.CookieReceiveEvent;
 import com.velocitypowered.api.proxy.ProxyServer;
 import java.nio.file.Path;
@@ -58,6 +59,11 @@ public class IsolatedVelocityPluginBootstrap {
 
     public void shutdown() {
         plugin.disable();
+    }
+
+    @Subscribe
+    public void handleDisconnect(DisconnectEvent event) {
+        dataProvider.playerDisconnected(event.getPlayer().getUniqueId());
     }
 
     @Subscribe

@@ -56,7 +56,7 @@ public class PlayerInfoRequest extends MessengerHttpHandler {
         String uuidAttr = attributes.get("uuid");
 
         if (nameAttr == null && uuidAttr == null) {
-            super.handleGenericErrorResponse(exchange, "No name or uuid of a player provided", 404);
+            super.handleGenericErrorResponse(exchange, "No name or uuid of a player provided", 400);
             return;
         }
         PlayerInfo playerInfo;

@@ -124,7 +124,10 @@ public class BungeeDataProvider implements ServerDataProvider {
                 .map(p -> new PlayerInfo(
                         p.getName(),
                         p.getUniqueId(),
-                        new BungeeServerInfo(p.getServer().getInfo())))
+                        // null while the player is still connecting to a backend server
+                        p.getServer() == null
+                                ? null
+                                : new BungeeServerInfo(p.getServer().getInfo())))
                 .toList();
     }
 

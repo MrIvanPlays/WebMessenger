@@ -29,37 +29,78 @@ import com.mrivanplays.webmessenger.core.ServerPing;
 import com.mrivanplays.webmessenger.core.util.Either;
 import java.util.Collection;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 
+/**
+ * The web server runs on async threads, while most of the Bukkit API may only be used on the main
+ * thread. Every call into Bukkit therefore goes through {@link #sync(Callable)}.
+ */
 public class BukkitDataProvider implements ServerDataProvider {
+
+    private static final long SYNC_TIMEOUT_SECONDS = 5;
 
     private final ServerPing ping;
     private final WebMessengerBukkit plugin;
 
     public BukkitDataProvider(WebMessengerBukkit plugin) {
-        this.ping = new ServerPing(Bukkit.getMinecraftVersion(), true, Bukkit.getMotd());
+        // getBukkitVersion() is e.g. "1.21.4-R0.1-SNAPSHOT"; getMinecraftVersion() is Paper-only
+        this.ping = new ServerPing(Bukkit.getBukkitVersion().split("-", 2)[0], true, Bukkit.getMotd());
         this.plugin = plugin;
+    }
+
+    private <T> T sync(Callable<T> task) {
+        try {
+            if (Bukkit.isPrimaryThread()) {
+                return task.call();
+            }
+            return Bukkit.getScheduler().callSyncMethod(plugin, task).get(SYNC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (ExecutionException e) {
+            throw new CompletionException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new CompletionException(e);
+        } catch (TimeoutException e) {
+            throw new CompletionException("Main thread did not respond in time", e);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CompletionException(e);
+        }
+    }
+
+    // must be called on the main thread
+    private static Player findPlayer(Either<String, UUID> info) {
+        return info.type().isLeft()
+                ? Bukkit.getPlayerExact(info.left().get())
+                : Bukkit.getPlayer(info.right().get());
+    }
+
+    private PlayerInfo toInfo(Player p) {
+        return new PlayerInfo(p.getName(), p.getUniqueId(), this);
     }
 
     @Override
     public PlayerInfo playerInfo(String name) {
-        Player p = Bukkit.getPlayer(name);
-        if (p == null) {
-            return null;
-        }
-        return new PlayerInfo(p.getName(), p.getUniqueId(), this);
+        return sync(() -> {
+            Player p = Bukkit.getPlayerExact(name);
+            return p == null ? null : toInfo(p);
+        });
     }
 
     @Override
     public PlayerInfo playerInfo(UUID uuid) {
-        Player p = Bukkit.getPlayer(uuid);
-        if (p == null) {
-            return null;
-        }
-        return new PlayerInfo(p.getName(), p.getUniqueId(), this);
+        return sync(() -> {
+            Player p = Bukkit.getPlayer(uuid);
+            return p == null ? null : toInfo(p);
+        });
     }
 
     @Override
@@ -81,39 +122,37 @@ public class BukkitDataProvider implements ServerDataProvider {
 
     @Override
     public CompletableFuture<byte[]> retrieveCookieFor(Either<String, UUID> info, String cookie) {
-        var player = info.type().isLeft()
-                ? Bukkit.getPlayer(info.left().get())
-                : Bukkit.getPlayer(info.right().get());
-        if (player == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        var spl = cookie.split(":");
-        return player.retrieveCookie(new NamespacedKey(spl[0], spl[1]));
+        var spl = cookie.split(":", 2);
+        return sync(() -> {
+            Player player = findPlayer(info);
+            if (player == null) {
+                return CompletableFuture.<byte[]>completedFuture(null);
+            }
+            return player.retrieveCookie(new NamespacedKey(spl[0], spl[1]));
+        });
     }
 
     @Override
     public boolean storeCookie(Either<String, UUID> info, String cookie, byte[] data) {
-        var player = info.type().isLeft()
-                ? Bukkit.getPlayer(info.left().get())
-                : Bukkit.getPlayer(info.right().get());
-        if (player == null) {
-            return false;
-        }
-        var spl = cookie.split(":");
-        player.storeCookie(new NamespacedKey(spl[0], spl[1]), data);
-        return true;
+        var spl = cookie.split(":", 2);
+        return sync(() -> {
+            Player player = findPlayer(info);
+            if (player == null) {
+                return false;
+            }
+            player.storeCookie(new NamespacedKey(spl[0], spl[1]), data);
+            return true;
+        });
     }
 
     @Override
     public int onlinePlayers() {
-        return Bukkit.getOnlinePlayers().size();
+        return sync(() -> Bukkit.getOnlinePlayers().size());
     }
 
     @Override
     public Collection<PlayerInfo> connectedPlayers() {
-        return Bukkit.getOnlinePlayers().stream()
-                .map(p -> new PlayerInfo(p.getName(), p.getUniqueId(), this))
-                .toList();
+        return sync(() -> Bukkit.getOnlinePlayers().stream().map(this::toInfo).toList());
     }
 
     @Override

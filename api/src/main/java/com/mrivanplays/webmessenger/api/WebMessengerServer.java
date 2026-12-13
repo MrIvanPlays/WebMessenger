@@ -55,6 +55,18 @@ public abstract class WebMessengerServer {
         instance = newInstance;
     }
 
+    /**
+     * Clear the implementation instance, if it is the given one. Called by the WebMessenger plugin
+     * when it shuts down, so that it can be enabled again without restarting the server.
+     *
+     * @param current the instance that is being shut down
+     */
+    public static void clearInstance(WebMessengerServer current) {
+        if (instance == current) {
+            instance = null;
+        }
+    }
+
     //
 
     /**
@@ -65,8 +77,8 @@ public abstract class WebMessengerServer {
     public abstract Optional<RateLimiter> rateLimiter();
 
     /**
-     * Set a new rate limiter to be used for default route handlers which are bundled in the
-     * WebMessenger plugin
+     * Set a new rate limiter to be used for every route handled by the WebMessenger web server,
+     * including custom requests. {@code null} disables rate limiting.
      *
      * @param rateLimiter new rate limiter
      */

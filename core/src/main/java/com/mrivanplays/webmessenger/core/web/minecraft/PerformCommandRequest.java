@@ -24,6 +24,7 @@ package com.mrivanplays.webmessenger.core.web.minecraft;
 import com.google.gson.JsonObject;
 import com.mrivanplays.webmessenger.api.request.RequestMetadata;
 import com.mrivanplays.webmessenger.core.WebMessengerPlugin;
+import com.mrivanplays.webmessenger.core.util.TwoValue;
 import com.mrivanplays.webmessenger.core.web.MessengerHttpHandler;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
@@ -54,28 +55,26 @@ public class PerformCommandRequest extends MessengerHttpHandler {
             // readJsonObject handled error already, return
             return;
         }
-        if (object.isEmpty() || !object.has("command")) {
-            handleGenericErrorResponse(exchange, "Nothing provided to execute", 400);
+        String command = stringField(object, "command");
+        if (command == null || command.isBlank()) {
+            handleGenericErrorResponse(exchange, "Expected a non-empty string 'command'", 400);
             return;
         }
-        String command = object.get("command").getAsString();
-        getPlugin().getDataProvider().performCommand(command).whenComplete((resp, e) -> {
-            if (e != null) {
-                getPlugin().getLogger().error("Exception when performing command", e);
-                return;
-            }
-            JsonObject response = new JsonObject();
-            try {
-                if (resp) {
-                    response.addProperty("message", "Success");
-                    this.respond(exchange, response, 200);
-                } else {
+        getPlugin()
+                .getLogger()
+                .info("Executing console command requested by "
+                        + clientAddress(exchange).getAddress().getHostAddress()
+                        + ": "
+                        + command);
+        this.respond(
+                exchange, getPlugin().getDataProvider().performCommand(command).thenApply(success -> {
+                    JsonObject response = new JsonObject();
+                    if (success) {
+                        response.addProperty("message", "Success");
+                        return new TwoValue<>(response, 200);
+                    }
                     response.addProperty("message", "Command execution failed");
-                    this.respond(exchange, response, 502);
-                }
-            } catch (IOException ex) {
-                getPlugin().getLogger().error("Exception when responding", ex);
-            }
-        });
+                    return new TwoValue<>(response, 502);
+                }));
     }
 }

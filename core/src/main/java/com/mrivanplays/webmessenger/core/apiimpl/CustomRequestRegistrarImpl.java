@@ -24,13 +24,17 @@ package com.mrivanplays.webmessenger.core.apiimpl;
 import com.mrivanplays.webmessenger.api.request.CustomRequest;
 import com.mrivanplays.webmessenger.api.request.CustomRequestRegistrar;
 import com.mrivanplays.webmessenger.api.request.RequestMetadata;
-import java.util.Collections;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+/** Routes are matched case-sensitively, the same way the HTTP server matches them. */
 @NullMarked
 public class CustomRequestRegistrarImpl implements CustomRequestRegistrar {
 
@@ -39,30 +43,41 @@ public class CustomRequestRegistrarImpl implements CustomRequestRegistrar {
 
         void onRequestRegistered(CustomRequest request);
 
-        void onRequestUnregistered(RequestMetadata metadata);
+        void onRequestUnregistered(CustomRequest request);
     }
 
-    private final Set<CustomRequest> registrar = Collections.newSetFromMap(new ConcurrentHashMap<>());
-    private static final Set<Observer> observers = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private final Map<String, CustomRequest> registrar = new ConcurrentHashMap<>();
+    private final Predicate<String> reservedRoutes;
+    private volatile @Nullable Observer observer;
 
-    public static void addObserver(Observer observer) {
-        observers.add(observer);
+    /**
+     * @param reservedRoutes routes that belong to WebMessenger itself and cannot be registered
+     */
+    public CustomRequestRegistrarImpl(Predicate<String> reservedRoutes) {
+        this.reservedRoutes = Objects.requireNonNull(reservedRoutes, "reservedRoutes");
+    }
+
+    public void setObserver(@Nullable Observer observer) {
+        this.observer = observer;
     }
 
     @Override
     public void registerRequest(CustomRequest request) {
         Objects.requireNonNull(request, "request");
-        Optional<RequestMetadata> maybeCurrent =
-                this.metadataOf(request.metadata().route());
-        if (maybeCurrent.isPresent()) {
-            throw new IllegalArgumentException("Route '"
-                    + request.metadata().route()
-                    + "' is already registered by "
-                    + maybeCurrent.get().identifier().asName());
+        String route = request.metadata().route();
+        if (reservedRoutes.test(route)) {
+            throw new IllegalArgumentException("Route '" + route + "' is reserved by WebMessenger");
         }
-        var wrapped = new CustomRequestWrapper(request);
-        registrar.add(wrapped);
-        for (Observer observer : observers) {
+        CustomRequest wrapped = new CustomRequestWrapper(request);
+        CustomRequest current = registrar.putIfAbsent(route, wrapped);
+        if (current != null) {
+            throw new IllegalArgumentException("Route '"
+                    + route
+                    + "' is already registered by "
+                    + current.metadata().identifier().asName());
+        }
+        Observer observer = this.observer;
+        if (observer != null) {
             observer.onRequestRegistered(wrapped);
         }
     }
@@ -70,33 +85,54 @@ public class CustomRequestRegistrarImpl implements CustomRequestRegistrar {
     @Override
     public void unregisterRequest(RequestMetadata metadata) {
         Objects.requireNonNull(metadata, "metadata");
-        if (this.registrar.removeIf(r -> r.metadata().identifier().equals(metadata.identifier())
-                && r.metadata().route().equals(metadata.route())
-                && r.metadata().type() == metadata.type())) {
-            for (Observer observer : observers) {
-                observer.onRequestUnregistered(metadata);
+        CustomRequest current = registrar.get(metadata.route());
+        if (current == null
+                || !current.metadata().identifier().equals(metadata.identifier())
+                || current.metadata().type() != metadata.type()) {
+            return;
+        }
+        if (registrar.remove(metadata.route(), current)) {
+            Observer observer = this.observer;
+            if (observer != null) {
+                observer.onRequestUnregistered(current);
             }
         }
     }
 
+    /**
+     * Remove a request whose registration was rejected (e.g. cancelled by an event listener). The
+     * observer is not notified.
+     */
+    public void discard(CustomRequest registered) {
+        registrar.remove(registered.metadata().route(), registered);
+    }
+
+    /** Whether the given (wrapped) request is still the one registered for its route. */
+    public boolean isRegistered(CustomRequest registered) {
+        return registrar.get(registered.metadata().route()) == registered;
+    }
+
+    /** Snapshot of the registered (wrapped) requests. */
+    public Collection<CustomRequest> requests() {
+        return List.copyOf(registrar.values());
+    }
+
     @Override
     public boolean isRouteAvailable(String route) {
-        Objects.requireNonNull(route, "route");
-        if (route.charAt(0) != '/') {
-            throw new IllegalArgumentException("route must start with '/'");
-        }
-        return registrar.stream().noneMatch(c -> c.metadata().route().equalsIgnoreCase(route));
+        validateRoute(route);
+        return !reservedRoutes.test(route) && !registrar.containsKey(route);
     }
 
     @Override
     public Optional<RequestMetadata> metadataOf(String route) {
+        validateRoute(route);
+        return Optional.ofNullable(registrar.get(route)).map(CustomRequest::metadata);
+    }
+
+    private static void validateRoute(String route) {
         Objects.requireNonNull(route, "route");
-        if (route.charAt(0) != '/') {
+        if (route.isEmpty() || route.charAt(0) != '/') {
             throw new IllegalArgumentException("route must start with '/'");
         }
-        return registrar.stream()
-                .filter(c -> c.metadata().route().equalsIgnoreCase(route))
-                .findFirst()
-                .map(CustomRequest::metadata);
     }
 }

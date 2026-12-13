@@ -91,11 +91,21 @@ public class VelocityDataProvider implements ServerDataProvider {
         if (player == null) {
             return CompletableFuture.completedFuture(null);
         }
-        var future = new CompletableFuture<byte[]>();
-        var spl = cookie.split(":");
+        var spl = cookie.split(":", 2);
         Key key = Key.key(spl[0], spl[1]);
-        var cookiesMap = requestedCookiesFutures.computeIfAbsent(player.getUniqueId(), _ -> new ConcurrentHashMap<>());
-        cookiesMap.put(key, future);
+        UUID uniqueId = player.getUniqueId();
+        var future = new CompletableFuture<byte[]>();
+        var cookiesMap = requestedCookiesFutures.computeIfAbsent(uniqueId, _ -> new ConcurrentHashMap<>());
+        var inFlight = cookiesMap.putIfAbsent(key, future);
+        if (inFlight != null) {
+            // the client answers a cookie request once; share the pending answer
+            return inFlight;
+        }
+        // whichever way it completes (answer, disconnect, caller timeout), stop tracking it
+        future.whenComplete((_, _) -> {
+            cookiesMap.remove(key, future);
+            requestedCookiesFutures.computeIfPresent(uniqueId, (_, map) -> map.isEmpty() ? null : map);
+        });
         player.requestCookie(key);
         return future;
     }
@@ -106,12 +116,20 @@ public class VelocityDataProvider implements ServerDataProvider {
         if (map == null) {
             return true;
         }
-        var future = map.remove(key);
+        var future = map.get(key);
         if (future == null) {
             return true;
         }
         future.complete(info);
         return false;
+    }
+
+    /** Answer pending cookie requests of a player who left: they will never get a response. */
+    public void playerDisconnected(UUID uniqueId) {
+        var map = requestedCookiesFutures.remove(uniqueId);
+        if (map != null) {
+            map.values().forEach(future -> future.complete(null));
+        }
     }
 
     @Override
@@ -122,7 +140,7 @@ public class VelocityDataProvider implements ServerDataProvider {
         if (player == null) {
             return false;
         }
-        var spl = cookie.split(":");
+        var spl = cookie.split(":", 2);
         player.storeCookie(Key.key(spl[0], spl[1]), data);
         return true;
     }
