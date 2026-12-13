@@ -21,12 +21,20 @@
  */
 package com.mrivanplays.webmessenger.core.config;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import java.time.Duration;
 
+@ConfigVersion(
+    value = 1,
+    comments = {
+      "This is the config version used for updating the config",
+      "Do not change it unless you want stuff to break."
+    })
 @Comment("Configuration file of WebMessenger")
+@SuppressWarnings("FieldMayBeFinal")
 public class Config {
 
   @Comment("Port to listen to")
