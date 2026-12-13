@@ -30,42 +30,41 @@ import org.slf4j.Logger;
 
 public class IsolatedVelocityPluginBootstrap {
 
-  private static IsolatedVelocityPluginBootstrap instance;
+    private static IsolatedVelocityPluginBootstrap instance;
 
-  public static IsolatedVelocityPluginBootstrap getInstance() {
-    if (instance == null) {
-      instance = new IsolatedVelocityPluginBootstrap();
+    public static IsolatedVelocityPluginBootstrap getInstance() {
+        if (instance == null) {
+            instance = new IsolatedVelocityPluginBootstrap();
+        }
+        return instance;
     }
-    return instance;
-  }
 
-  private IsolatedVelocityPluginBootstrap() {}
+    private IsolatedVelocityPluginBootstrap() {}
 
-  private VelocityDataProvider dataProvider;
-  private WebMessengerPlugin plugin;
+    private VelocityDataProvider dataProvider;
+    private WebMessengerPlugin plugin;
 
-  public void boot(
-      WebMessengerVelocity main, Logger slf4jLogger, ProxyServer server, Path dataDirectory) {
-    server.getEventManager().register(main, this);
-    plugin = new WebMessengerPlugin(new VelocityPluginLogger(slf4jLogger), dataDirectory);
-    dataProvider = new VelocityDataProvider(server);
-    plugin.setDataProvider(dataProvider);
-    plugin.setAsyncExecutor(r -> server.getScheduler().buildTask(main, r).schedule());
-    var cont = server.getPluginManager().getPlugin("webmessenger-velocity");
-    cont.ifPresent(pluginContainer ->
-        plugin.setPluginVersion(pluginContainer.getDescription().getVersion().orElse("unknown")));
-    plugin.enable();
-  }
-
-  public void shutdown() {
-    plugin.disable();
-  }
-
-  @Subscribe
-  public void handleCookie(CookieReceiveEvent event) {
-    if (!dataProvider.completeCookieRequestFuture(
-        event.getOriginalKey(), event.getPlayer().getUniqueId(), event.getOriginalData())) {
-      event.setResult(CookieReceiveEvent.ForwardResult.handled());
+    public void boot(WebMessengerVelocity main, Logger slf4jLogger, ProxyServer server, Path dataDirectory) {
+        server.getEventManager().register(main, this);
+        plugin = new WebMessengerPlugin(new VelocityPluginLogger(slf4jLogger), dataDirectory);
+        dataProvider = new VelocityDataProvider(server);
+        plugin.setDataProvider(dataProvider);
+        plugin.setAsyncExecutor(r -> server.getScheduler().buildTask(main, r).schedule());
+        var cont = server.getPluginManager().getPlugin("webmessenger-velocity");
+        cont.ifPresent(pluginContainer -> plugin.setPluginVersion(
+                pluginContainer.getDescription().getVersion().orElse("unknown")));
+        plugin.enable();
     }
-  }
+
+    public void shutdown() {
+        plugin.disable();
+    }
+
+    @Subscribe
+    public void handleCookie(CookieReceiveEvent event) {
+        if (!dataProvider.completeCookieRequestFuture(
+                event.getOriginalKey(), event.getPlayer().getUniqueId(), event.getOriginalData())) {
+            event.setResult(CookieReceiveEvent.ForwardResult.handled());
+        }
+    }
 }

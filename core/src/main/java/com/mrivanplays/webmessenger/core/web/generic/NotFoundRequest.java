@@ -30,20 +30,20 @@ import java.io.IOException;
 
 public class NotFoundRequest extends MessengerHttpHandler {
 
-  private final RequestMetadata metadata;
+    private final RequestMetadata metadata;
 
-  public NotFoundRequest(WebMessengerPlugin plugin) {
-    super(plugin, false);
-    this.metadata = RequestMetadata.of(WebMessengerPlugin.API_IDENTIFIER, "/", RequestType.ALL);
-  }
+    public NotFoundRequest(WebMessengerPlugin plugin) {
+        super(plugin, false);
+        this.metadata = RequestMetadata.of(WebMessengerPlugin.API_IDENTIFIER, "/", RequestType.ALL);
+    }
 
-  @Override
-  public RequestMetadata metadata() {
-    return metadata;
-  }
+    @Override
+    public RequestMetadata metadata() {
+        return metadata;
+    }
 
-  @Override
-  protected void handle0(HttpExchange exchange) throws IOException {
-    this.handleGenericErrorResponse(exchange, "Not Found", 404);
-  }
+    @Override
+    protected void handle0(HttpExchange exchange) throws IOException {
+        this.handleGenericErrorResponse(exchange, "Not Found", 404);
+    }
 }

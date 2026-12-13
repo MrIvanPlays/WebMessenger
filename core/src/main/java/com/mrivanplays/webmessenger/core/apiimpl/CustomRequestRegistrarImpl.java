@@ -34,72 +34,69 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class CustomRequestRegistrarImpl implements CustomRequestRegistrar {
 
-  @NullMarked
-  public interface Observer {
+    @NullMarked
+    public interface Observer {
 
-    void onRequestRegistered(CustomRequest request);
+        void onRequestRegistered(CustomRequest request);
 
-    void onRequestUnregistered(RequestMetadata metadata);
-  }
-
-  private final Set<CustomRequest> registrar = Collections.newSetFromMap(new ConcurrentHashMap<>());
-  private static final Set<Observer> observers =
-      Collections.newSetFromMap(new ConcurrentHashMap<>());
-
-  public static void addObserver(Observer observer) {
-    observers.add(observer);
-  }
-
-  @Override
-  public void registerRequest(CustomRequest request) {
-    Objects.requireNonNull(request, "request");
-    Optional<RequestMetadata> maybeCurrent = this.metadataOf(request.metadata().route());
-    if (maybeCurrent.isPresent()) {
-      throw new IllegalArgumentException(
-          "Route '"
-              + request.metadata().route()
-              + "' is already registered by "
-              + maybeCurrent.get().identifier().asName());
+        void onRequestUnregistered(RequestMetadata metadata);
     }
-    var wrapped = new CustomRequestWrapper(request);
-    registrar.add(wrapped);
-    for (Observer observer : observers) {
-      observer.onRequestRegistered(wrapped);
-    }
-  }
 
-  @Override
-  public void unregisterRequest(RequestMetadata metadata) {
-    Objects.requireNonNull(metadata, "metadata");
-    if (this.registrar.removeIf(
-        r ->
-            r.metadata().identifier().equals(metadata.identifier())
+    private final Set<CustomRequest> registrar = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private static final Set<Observer> observers = Collections.newSetFromMap(new ConcurrentHashMap<>());
+
+    public static void addObserver(Observer observer) {
+        observers.add(observer);
+    }
+
+    @Override
+    public void registerRequest(CustomRequest request) {
+        Objects.requireNonNull(request, "request");
+        Optional<RequestMetadata> maybeCurrent =
+                this.metadataOf(request.metadata().route());
+        if (maybeCurrent.isPresent()) {
+            throw new IllegalArgumentException("Route '"
+                    + request.metadata().route()
+                    + "' is already registered by "
+                    + maybeCurrent.get().identifier().asName());
+        }
+        var wrapped = new CustomRequestWrapper(request);
+        registrar.add(wrapped);
+        for (Observer observer : observers) {
+            observer.onRequestRegistered(wrapped);
+        }
+    }
+
+    @Override
+    public void unregisterRequest(RequestMetadata metadata) {
+        Objects.requireNonNull(metadata, "metadata");
+        if (this.registrar.removeIf(r -> r.metadata().identifier().equals(metadata.identifier())
                 && r.metadata().route().equals(metadata.route())
                 && r.metadata().type() == metadata.type())) {
-      for (Observer observer : observers) {
-        observer.onRequestUnregistered(metadata);
-      }
+            for (Observer observer : observers) {
+                observer.onRequestUnregistered(metadata);
+            }
+        }
     }
-  }
 
-  @Override
-  public boolean isRouteAvailable(String route) {
-    Objects.requireNonNull(route, "route");
-    if (route.charAt(0) != '/') {
-      throw new IllegalArgumentException("route must start with '/'");
+    @Override
+    public boolean isRouteAvailable(String route) {
+        Objects.requireNonNull(route, "route");
+        if (route.charAt(0) != '/') {
+            throw new IllegalArgumentException("route must start with '/'");
+        }
+        return registrar.stream().noneMatch(c -> c.metadata().route().equalsIgnoreCase(route));
     }
-    return registrar.stream().noneMatch(c -> c.metadata().route().equalsIgnoreCase(route));
-  }
 
-  @Override
-  public Optional<RequestMetadata> metadataOf(String route) {
-    Objects.requireNonNull(route, "route");
-    if (route.charAt(0) != '/') {
-      throw new IllegalArgumentException("route must start with '/'");
+    @Override
+    public Optional<RequestMetadata> metadataOf(String route) {
+        Objects.requireNonNull(route, "route");
+        if (route.charAt(0) != '/') {
+            throw new IllegalArgumentException("route must start with '/'");
+        }
+        return registrar.stream()
+                .filter(c -> c.metadata().route().equalsIgnoreCase(route))
+                .findFirst()
+                .map(CustomRequest::metadata);
     }
-    return registrar.stream()
-        .filter(c -> c.metadata().route().equalsIgnoreCase(route))
-        .findFirst()
-        .map(CustomRequest::metadata);
-  }
 }

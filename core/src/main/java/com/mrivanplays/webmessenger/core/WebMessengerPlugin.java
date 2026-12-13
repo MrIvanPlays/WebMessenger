@@ -33,86 +33,85 @@ import java.util.concurrent.Executor;
 
 public final class WebMessengerPlugin {
 
-  public static final Identifier API_IDENTIFIER = new Identifier("webmessenger", "plugin");
+    public static final Identifier API_IDENTIFIER = new Identifier("webmessenger", "plugin");
 
-  private ServerDataProvider dataProvider;
-  private PluginLogger logger;
-  private Executor asyncExecutor;
-  private Config config;
-  private Path dataDirectory;
-  private String pluginVersion;
+    private ServerDataProvider dataProvider;
+    private PluginLogger logger;
+    private Executor asyncExecutor;
+    private Config config;
+    private Path dataDirectory;
+    private String pluginVersion;
 
-  private WebServerBootstrap webBootstrap;
+    private WebServerBootstrap webBootstrap;
 
-  public WebMessengerPlugin(PluginLogger logger, Path dataDirectory) {
-    this(logger, dataDirectory, "unknown");
-  }
-
-  public WebMessengerPlugin(PluginLogger logger, Path dataDirectory, String pluginVersion) {
-    this.logger = logger;
-    this.dataDirectory = dataDirectory;
-    this.pluginVersion = pluginVersion;
-  }
-
-  public void enable() {
-    this.initConfig();
-    webBootstrap = new WebServerBootstrap(this);
-    WebMessengerServer.setInstance(webBootstrap);
-    webBootstrap.boot();
-  }
-
-  private void initConfig() {
-    this.config = new Config();
-    String defSecret = this.config.getSecret();
-    YamlConfig.getConfigResolver()
-        .loadOrDump(this.config, new File(this.dataDirectory.toFile(), "config.yml"));
-    if (defSecret.equals(this.config.getSecret())) {
-      this.logger.warn("Please change the default secret in config.yml with your own");
+    public WebMessengerPlugin(PluginLogger logger, Path dataDirectory) {
+        this(logger, dataDirectory, "unknown");
     }
-    if (this.config.isDebugEnabled()) {
-      this.logger.info("Debug messages enabled");
-      this.logger.enableDebugMessages();
+
+    public WebMessengerPlugin(PluginLogger logger, Path dataDirectory, String pluginVersion) {
+        this.logger = logger;
+        this.dataDirectory = dataDirectory;
+        this.pluginVersion = pluginVersion;
     }
-    if (this.config.isRateLimitEnabled()) {
-      this.logger.info("Rate limiter enabled");
+
+    public void enable() {
+        this.initConfig();
+        webBootstrap = new WebServerBootstrap(this);
+        WebMessengerServer.setInstance(webBootstrap);
+        webBootstrap.boot();
     }
-  }
 
-  public void disable() {
-    if (webBootstrap != null) {
-      webBootstrap.shutdown();
+    private void initConfig() {
+        this.config = new Config();
+        String defSecret = this.config.getSecret();
+        YamlConfig.getConfigResolver().loadOrDump(this.config, new File(this.dataDirectory.toFile(), "config.yml"));
+        if (defSecret.equals(this.config.getSecret())) {
+            this.logger.warn("Please change the default secret in config.yml with your own");
+        }
+        if (this.config.isDebugEnabled()) {
+            this.logger.info("Debug messages enabled");
+            this.logger.enableDebugMessages();
+        }
+        if (this.config.isRateLimitEnabled()) {
+            this.logger.info("Rate limiter enabled");
+        }
     }
-  }
 
-  public ServerDataProvider getDataProvider() {
-    return dataProvider;
-  }
+    public void disable() {
+        if (webBootstrap != null) {
+            webBootstrap.shutdown();
+        }
+    }
 
-  public void setDataProvider(ServerDataProvider dataProvider) {
-    this.dataProvider = dataProvider;
-  }
+    public ServerDataProvider getDataProvider() {
+        return dataProvider;
+    }
 
-  public PluginLogger getLogger() {
-    return logger;
-  }
+    public void setDataProvider(ServerDataProvider dataProvider) {
+        this.dataProvider = dataProvider;
+    }
 
-  public Executor getAsyncExecutor() {
-    return asyncExecutor;
-  }
+    public PluginLogger getLogger() {
+        return logger;
+    }
 
-  public void setAsyncExecutor(Executor async) {
-    this.asyncExecutor = async;
-  }
+    public Executor getAsyncExecutor() {
+        return asyncExecutor;
+    }
 
-  public Config getConfig() {
-    return config;
-  }
+    public void setAsyncExecutor(Executor async) {
+        this.asyncExecutor = async;
+    }
 
-  public String getPluginVersion() {
-    return pluginVersion;
-  }
+    public Config getConfig() {
+        return config;
+    }
 
-  public void setPluginVersion(String pluginVersion) {
-    this.pluginVersion = pluginVersion;
-  }
+    public String getPluginVersion() {
+        return pluginVersion;
+    }
+
+    public void setPluginVersion(String pluginVersion) {
+        this.pluginVersion = pluginVersion;
+    }
 }

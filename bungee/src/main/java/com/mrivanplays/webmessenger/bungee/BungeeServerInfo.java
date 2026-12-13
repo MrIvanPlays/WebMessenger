@@ -31,49 +31,46 @@ import net.md_5.bungee.api.chat.BaseComponent;
 
 public class BungeeServerInfo implements ServerInfo {
 
-  private net.md_5.bungee.api.config.ServerInfo parent;
+    private net.md_5.bungee.api.config.ServerInfo parent;
 
-  public BungeeServerInfo(net.md_5.bungee.api.config.ServerInfo parent) {
-    this.parent = parent;
-  }
+    public BungeeServerInfo(net.md_5.bungee.api.config.ServerInfo parent) {
+        this.parent = parent;
+    }
 
-  @Override
-  public int onlinePlayers() {
-    return parent.getPlayers().size();
-  }
+    @Override
+    public int onlinePlayers() {
+        return parent.getPlayers().size();
+    }
 
-  @Override
-  public Collection<PlayerInfo> connectedPlayers() {
-    return parent.getPlayers().isEmpty()
-        ? Collections.emptyList()
-        : parent.getPlayers().stream()
-            .map(p -> new PlayerInfo(p.getName(), p.getUniqueId(), this))
-            .toList();
-  }
+    @Override
+    public Collection<PlayerInfo> connectedPlayers() {
+        return parent.getPlayers().isEmpty()
+                ? Collections.emptyList()
+                : parent.getPlayers().stream()
+                        .map(p -> new PlayerInfo(p.getName(), p.getUniqueId(), this))
+                        .toList();
+    }
 
-  @Override
-  public String name() {
-    return parent.getName();
-  }
+    @Override
+    public String name() {
+        return parent.getName();
+    }
 
-  @Override
-  public CompletableFuture<ServerPing> ping() {
-    CompletableFuture<ServerPing> future = new CompletableFuture<>();
-    parent.ping((bPing, ex) -> {
-      if (ex != null) {
-        future.completeExceptionally(ex);
-        return;
-      }
-      if (bPing == null) {
-        future.complete(null);
-        return;
-      }
-      future.complete(
-          new ServerPing(
-              bPing.getVersion().getName(),
-              true,
-              BaseComponent.toPlainText(bPing.getDescriptionComponent())));
-    });
-    return future;
-  }
+    @Override
+    public CompletableFuture<ServerPing> ping() {
+        CompletableFuture<ServerPing> future = new CompletableFuture<>();
+        parent.ping((bPing, ex) -> {
+            if (ex != null) {
+                future.completeExceptionally(ex);
+                return;
+            }
+            if (bPing == null) {
+                future.complete(null);
+                return;
+            }
+            future.complete(new ServerPing(
+                    bPing.getVersion().getName(), true, BaseComponent.toPlainText(bPing.getDescriptionComponent())));
+        });
+        return future;
+    }
 }

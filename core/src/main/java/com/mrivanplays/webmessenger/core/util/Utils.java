@@ -28,22 +28,22 @@ import java.util.Map;
 
 public class Utils {
 
-  public static Map<String, String> getAttributes(URI uri) {
-    String str = uri.getQuery();
-    if (str == null || str.isBlank() || !str.contains("=")) {
-      return Collections.emptyMap();
+    public static Map<String, String> getAttributes(URI uri) {
+        String str = uri.getQuery();
+        if (str == null || str.isBlank() || !str.contains("=")) {
+            return Collections.emptyMap();
+        }
+        Map<String, String> ret = new HashMap<>();
+        if (str.contains("&")) {
+            String[] parts = str.split("&");
+            for (String part : parts) {
+                String[] kvsplit = part.split("=");
+                ret.put(kvsplit[0], kvsplit[1]);
+            }
+        } else {
+            String[] kv = str.split("=");
+            ret.put(kv[0], kv[1]);
+        }
+        return ret;
     }
-    Map<String, String> ret = new HashMap<>();
-    if (str.contains("&")) {
-      String[] parts = str.split("&");
-      for (String part : parts) {
-        String[] kvsplit = part.split("=");
-        ret.put(kvsplit[0], kvsplit[1]);
-      }
-    } else {
-      String[] kv = str.split("=");
-      ret.put(kv[0], kv[1]);
-    }
-    return ret;
-  }
 }

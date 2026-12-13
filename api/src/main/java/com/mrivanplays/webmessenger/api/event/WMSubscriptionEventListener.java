@@ -33,15 +33,15 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public interface WMSubscriptionEventListener extends SubscriptionEventListener {
 
-  /**
-   * Identifier of all the event listeners
-   *
-   * @return identifier
-   */
-  Identifier webMessengerIdentifier();
+    /**
+     * Identifier of all the event listeners
+     *
+     * @return identifier
+     */
+    Identifier webMessengerIdentifier();
 
-  @Override
-  default boolean matches(ListenerIdentifier other) {
-    return webMessengerIdentifier().matches(other);
-  }
+    @Override
+    default boolean matches(ListenerIdentifier other) {
+        return webMessengerIdentifier().matches(other);
+    }
 }

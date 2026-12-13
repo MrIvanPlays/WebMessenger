@@ -29,32 +29,32 @@ import org.jspecify.annotations.NullMarked;
 /** Event, called when a HTTP request is to be handled by the WebMessenger web server */
 @NullMarked
 public class HttpRequestHandleEvent implements ResultedEvent<ResultedEvent.GenericResult> {
-  private final RequestResponseContext ctx;
-  private GenericResult result;
+    private final RequestResponseContext ctx;
+    private GenericResult result;
 
-  public HttpRequestHandleEvent(RequestResponseContext ctx) {
-    this.ctx = Objects.requireNonNull(ctx, "context");
-    this.result = GenericResult.ALLOWED;
-  }
+    public HttpRequestHandleEvent(RequestResponseContext ctx) {
+        this.ctx = Objects.requireNonNull(ctx, "context");
+        this.result = GenericResult.ALLOWED;
+    }
 
-  /** {@inheritDoc} */
-  @Override
-  public GenericResult result() {
-    return result;
-  }
+    /** {@inheritDoc} */
+    @Override
+    public GenericResult result() {
+        return result;
+    }
 
-  /** {@inheritDoc} */
-  @Override
-  public void setResult(ResultedEvent.GenericResult newResult) {
-    this.result = Objects.requireNonNull(newResult, "newResult");
-  }
+    /** {@inheritDoc} */
+    @Override
+    public void setResult(ResultedEvent.GenericResult newResult) {
+        this.result = Objects.requireNonNull(newResult, "newResult");
+    }
 
-  /**
-   * Get the {@link RequestResponseContext response context} for this request.
-   *
-   * @return context
-   */
-  public RequestResponseContext context() {
-    return ctx;
-  }
+    /**
+     * Get the {@link RequestResponseContext response context} for this request.
+     *
+     * @return context
+     */
+    public RequestResponseContext context() {
+        return ctx;
+    }
 }

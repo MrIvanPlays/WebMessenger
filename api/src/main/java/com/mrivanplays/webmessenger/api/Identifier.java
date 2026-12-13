@@ -34,31 +34,31 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public record Identifier(String key, String value) implements ListenerIdentifier {
 
-  public Identifier {
-    Objects.requireNonNull(key, "key");
-    Objects.requireNonNull(value, "value");
-    if (key.isEmpty()) {
-      throw new IllegalArgumentException("key cannot be empty");
+    public Identifier {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(value, "value");
+        if (key.isEmpty()) {
+            throw new IllegalArgumentException("key cannot be empty");
+        }
+        if (value.isEmpty()) {
+            throw new IllegalArgumentException("value cannot be empty");
+        }
     }
-    if (value.isEmpty()) {
-      throw new IllegalArgumentException("value cannot be empty");
+
+    /**
+     * Return this identifier as a Minecraft-like {@code NamespacedKey} String
+     *
+     * @return 'key:value'
+     */
+    public String asName() {
+        return key + ":" + value;
     }
-  }
 
-  /**
-   * Return this identifier as a Minecraft-like {@code NamespacedKey} String
-   *
-   * @return 'key:value'
-   */
-  public String asName() {
-    return key + ":" + value;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  public boolean matches(ListenerIdentifier other) {
-    if (!(other instanceof Identifier identified)) return false;
-    if (identified == this) return true;
-    return identified.key().equals(key) && identified.value().equals(value);
-  }
+    /** {@inheritDoc} */
+    @Override
+    public boolean matches(ListenerIdentifier other) {
+        if (!(other instanceof Identifier identified)) return false;
+        if (identified == this) return true;
+        return identified.key().equals(key) && identified.value().equals(value);
+    }
 }

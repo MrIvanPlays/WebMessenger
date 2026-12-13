@@ -35,62 +35,63 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public interface CustomHeader {
 
-  /**
-   * Create a new custom header with a single value
-   *
-   * @param key header key
-   * @param value header value
-   * @return new custom header instance
-   */
-  static CustomHeader ofSingleValue(String key, @Nullable String value) {
-    return of(key, value == null ? Collections.emptyList() : List.of(value));
-  }
+    /**
+     * Create a new custom header with a single value
+     *
+     * @param key header key
+     * @param value header value
+     * @return new custom header instance
+     */
+    static CustomHeader ofSingleValue(String key, @Nullable String value) {
+        return of(key, value == null ? Collections.emptyList() : List.of(value));
+    }
 
-  /**
-   * Create a new custom header with a {@link String} array of values
-   *
-   * @param key header key
-   * @param values header values
-   * @return new custom header instance
-   */
-  static CustomHeader of(String key, String @Nullable [] values) {
-    return of(key, values == null ? Collections.emptyList() : Arrays.asList(values));
-  }
+    /**
+     * Create a new custom header with a {@link String} array of values
+     *
+     * @param key header key
+     * @param values header values
+     * @return new custom header instance
+     */
+    static CustomHeader of(String key, String @Nullable [] values) {
+        return of(key, values == null ? Collections.emptyList() : Arrays.asList(values));
+    }
 
-  /**
-   * Create a new custom header with a {@link List} of {@link String} values
-   *
-   * @param key header key
-   * @param values header values
-   * @return new custom header instance
-   */
-  static CustomHeader of(String key, @Nullable List<String> values) {
-    Objects.requireNonNull(key, "key");
-    return new CustomHeader() {
-      @Override
-      public String key() {
-        return key;
-      }
+    /**
+     * Create a new custom header with a {@link List} of {@link String} values
+     *
+     * @param key header key
+     * @param values header values
+     * @return new custom header instance
+     */
+    static CustomHeader of(String key, @Nullable List<String> values) {
+        Objects.requireNonNull(key, "key");
+        return new CustomHeader() {
+            @Override
+            public String key() {
+                return key;
+            }
 
-      @Override
-      @Nullable
-      public List<String> value() {
-        return values;
-      }
-    };
-  }
+            @Override
+            @Nullable
+            public List<String> value() {
+                return values;
+            }
+        };
+    }
 
-  /**
-   * Get the key of the custom header.
-   *
-   * @return key
-   */
-  String key();
+    /**
+     * Get the key of the custom header.
+     *
+     * @return key
+     */
+    String key();
 
-  /**
-   * Get the values of the custom header.
-   *
-   * @return values
-   */
-  @Nullable List<String> value();
+    /**
+     * Get the values of the custom header.
+     *
+     * @return values
+     */
+    @Nullable
+    List<String> value();
 }

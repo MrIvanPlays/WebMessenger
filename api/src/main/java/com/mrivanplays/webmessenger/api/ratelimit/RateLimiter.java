@@ -36,62 +36,62 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public interface RateLimiter {
 
-  /**
-   * Get the settings of this rate limiter.
-   *
-   * @return settings
-   */
-  Settings settings();
+    /**
+     * Get the settings of this rate limiter.
+     *
+     * @return settings
+     */
+    Settings settings();
 
-  /**
-   * Process a new request from the specified {@link InetSocketAddress address}
-   *
-   * @param address address
-   * @return shall return true if the address has not hit the criteria for rate limiting, false
-   *     otherwise
-   */
-  boolean process(InetSocketAddress address);
+    /**
+     * Process a new request from the specified {@link InetSocketAddress address}
+     *
+     * @param address address
+     * @return shall return true if the address has not hit the criteria for rate limiting, false
+     *     otherwise
+     */
+    boolean process(InetSocketAddress address);
 
-  /**
-   * Get the remaining requests of a specified {@link InetSocketAddress address} before that
-   * address's {@link #process} returns {@code false}
-   *
-   * @param address address
-   * @return remaining requests
-   */
-  long remainingRequests(InetSocketAddress address);
+    /**
+     * Get the remaining requests of a specified {@link InetSocketAddress address} before that
+     * address's {@link #process} returns {@code false}
+     *
+     * @param address address
+     * @return remaining requests
+     */
+    long remainingRequests(InetSocketAddress address);
 
-  /** Represents settings of a rate limiter. */
-  interface Settings {
+    /** Represents settings of a rate limiter. */
+    interface Settings {
 
-    static Settings of(Duration windowPeriod, long threshold) {
-      Objects.requireNonNull(windowPeriod, "windowPeriod");
-      return new Settings() {
-        @Override
-        public Duration windowPeriod() {
-          return windowPeriod;
+        static Settings of(Duration windowPeriod, long threshold) {
+            Objects.requireNonNull(windowPeriod, "windowPeriod");
+            return new Settings() {
+                @Override
+                public Duration windowPeriod() {
+                    return windowPeriod;
+                }
+
+                @Override
+                public long threshold() {
+                    return threshold;
+                }
+            };
         }
 
-        @Override
-        public long threshold() {
-          return threshold;
-        }
-      };
+        /**
+         * Get the {@link Duration duration} period for which the {@link #threshold()} needs to be hit
+         * before a rate limit occurs
+         *
+         * @return period duration
+         */
+        Duration windowPeriod();
+
+        /**
+         * Get the threshold needed to be hit before a rate limit occurs.
+         *
+         * @return threshold
+         */
+        long threshold();
     }
-
-    /**
-     * Get the {@link Duration duration} period for which the {@link #threshold()} needs to be hit
-     * before a rate limit occurs
-     *
-     * @return period duration
-     */
-    Duration windowPeriod();
-
-    /**
-     * Get the threshold needed to be hit before a rate limit occurs.
-     *
-     * @return threshold
-     */
-    long threshold();
-  }
 }

@@ -25,17 +25,17 @@ import java.util.logging.Logger;
 
 public interface PluginLogger {
 
-  static PluginLogger fromJavaLogger(Logger logger) {
-    return new JavaPluginLogger(logger);
-  }
+    static PluginLogger fromJavaLogger(Logger logger) {
+        return new JavaPluginLogger(logger);
+    }
 
-  void info(String message);
+    void info(String message);
 
-  void warn(String message);
+    void warn(String message);
 
-  void error(String message, Throwable e);
+    void error(String message, Throwable e);
 
-  void debug(String message);
+    void debug(String message);
 
-  void enableDebugMessages();
+    void enableDebugMessages();
 }

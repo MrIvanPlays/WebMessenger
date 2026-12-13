@@ -33,30 +33,30 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class CustomRequestRegisterEvent implements ResultedEvent<ResultedEvent.GenericResult> {
 
-  private GenericResult result;
-  private final RequestMetadata requestMetadata;
+    private GenericResult result;
+    private final RequestMetadata requestMetadata;
 
-  public CustomRequestRegisterEvent(RequestMetadata requestMetadata) {
-    this.result = GenericResult.ALLOWED;
-    this.requestMetadata = requestMetadata;
-  }
+    public CustomRequestRegisterEvent(RequestMetadata requestMetadata) {
+        this.result = GenericResult.ALLOWED;
+        this.requestMetadata = requestMetadata;
+    }
 
-  @Override
-  public GenericResult result() {
-    return result;
-  }
+    @Override
+    public GenericResult result() {
+        return result;
+    }
 
-  @Override
-  public void setResult(ResultedEvent.GenericResult newResult) {
-    this.result = Objects.requireNonNull(newResult, "newResult");
-  }
+    @Override
+    public void setResult(ResultedEvent.GenericResult newResult) {
+        this.result = Objects.requireNonNull(newResult, "newResult");
+    }
 
-  /**
-   * Get the {@link RequestMetadata request metadata} which the request is registered with.
-   *
-   * @return metadata
-   */
-  public RequestMetadata requestMetadata() {
-    return this.requestMetadata;
-  }
+    /**
+     * Get the {@link RequestMetadata request metadata} which the request is registered with.
+     *
+     * @return metadata
+     */
+    public RequestMetadata requestMetadata() {
+        return this.requestMetadata;
+    }
 }

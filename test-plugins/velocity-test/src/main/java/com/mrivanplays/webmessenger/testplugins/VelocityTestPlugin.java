@@ -29,13 +29,16 @@ import org.slf4j.Logger;
 
 public class VelocityTestPlugin {
 
-  @Inject private ProxyServer proxy;
-  @Inject private Logger logger;
+    @Inject
+    private ProxyServer proxy;
 
-  @Subscribe
-  public void onInit(ProxyInitializeEvent event) {
-    // again isolated because during the construction phase libraries
-    // are yet to be present and velocity WILL throw NoClassDefError
-    com.mrivanplays.webmessenger.testplugins.IsolatedBoot.boot(logger);
-  }
+    @Inject
+    private Logger logger;
+
+    @Subscribe
+    public void onInit(ProxyInitializeEvent event) {
+        // again isolated because during the construction phase libraries
+        // are yet to be present and velocity WILL throw NoClassDefError
+        com.mrivanplays.webmessenger.testplugins.IsolatedBoot.boot(logger);
+    }
 }

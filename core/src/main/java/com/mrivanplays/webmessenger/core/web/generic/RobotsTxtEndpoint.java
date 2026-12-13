@@ -29,35 +29,37 @@ import java.io.IOException;
 
 public class RobotsTxtEndpoint extends MessengerHttpHandler {
 
-  private final RequestMetadata metadata;
-  private byte[] cachedBytes;
+    private final RequestMetadata metadata;
+    private byte[] cachedBytes;
 
-  public RobotsTxtEndpoint(WebMessengerPlugin plugin) {
-    super(plugin, false);
-    this.metadata =
-        RequestMetadata.simpleGet(
-            WebMessengerPlugin.API_IDENTIFIER, "/robots.txt", "Endpoint for robots.");
-  }
-
-  @Override
-  public RequestMetadata metadata() {
-    return metadata;
-  }
-
-  @Override
-  protected void handle0(HttpExchange exchange) throws IOException {
-    if (cachedBytes == null) {
-      cachedBytes = getClass().getClassLoader().getResourceAsStream("robots.txt").readAllBytes();
+    public RobotsTxtEndpoint(WebMessengerPlugin plugin) {
+        super(plugin, false);
+        this.metadata =
+                RequestMetadata.simpleGet(WebMessengerPlugin.API_IDENTIFIER, "/robots.txt", "Endpoint for robots.");
     }
-    exchange.sendResponseHeaders(200, cachedBytes.length);
-    exchange.getResponseBody().write(cachedBytes);
-    exchange.close();
-  }
 
-  @Override
-  protected void writeContentType(HttpExchange exchange) {
-    if (!exchange.getResponseHeaders().containsKey("Content-Type")) {
-      exchange.getResponseHeaders().add("Content-Type", "text/plain; charset=utf-8");
+    @Override
+    public RequestMetadata metadata() {
+        return metadata;
     }
-  }
+
+    @Override
+    protected void handle0(HttpExchange exchange) throws IOException {
+        if (cachedBytes == null) {
+            cachedBytes = getClass()
+                    .getClassLoader()
+                    .getResourceAsStream("robots.txt")
+                    .readAllBytes();
+        }
+        exchange.sendResponseHeaders(200, cachedBytes.length);
+        exchange.getResponseBody().write(cachedBytes);
+        exchange.close();
+    }
+
+    @Override
+    protected void writeContentType(HttpExchange exchange) {
+        if (!exchange.getResponseHeaders().containsKey("Content-Type")) {
+            exchange.getResponseHeaders().add("Content-Type", "text/plain; charset=utf-8");
+        }
+    }
 }

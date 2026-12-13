@@ -26,20 +26,20 @@ package com.mrivanplays.webmessenger.api.request;
  * custom requests}
  */
 public enum RequestType {
-  /**
-   * Only requests of type GET will pass through a given route in a {@link RequestMetadata metadata}
-   */
-  GET,
-  /**
-   * Only requests of type POST will pass through a given route in a {@link RequestMetadata
-   * metadata}
-   */
-  POST,
-  /**
-   * Only requests of type DELETE will pass through a given route in a {@link RequestMetadata
-   * metadata}
-   */
-  DELETE,
-  /** All requests to the given route in a {@link RequestMetadata metadta} will be passed through */
-  ALL
+    /**
+     * Only requests of type GET will pass through a given route in a {@link RequestMetadata metadata}
+     */
+    GET,
+    /**
+     * Only requests of type POST will pass through a given route in a {@link RequestMetadata
+     * metadata}
+     */
+    POST,
+    /**
+     * Only requests of type DELETE will pass through a given route in a {@link RequestMetadata
+     * metadata}
+     */
+    DELETE,
+    /** All requests to the given route in a {@link RequestMetadata metadta} will be passed through */
+    ALL
 }

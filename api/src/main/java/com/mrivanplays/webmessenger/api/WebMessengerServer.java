@@ -35,69 +35,69 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public abstract class WebMessengerServer {
 
-  //
-  private static @Nullable WebMessengerServer instance;
+    //
+    private static @Nullable WebMessengerServer instance;
 
-  /**
-   * Get the implementation instance
-   *
-   * @return depending on when accessed, may be null
-   */
-  @Nullable
-  public static WebMessengerServer getInstance() {
-    return instance;
-  }
-
-  public static void setInstance(WebMessengerServer newInstance) {
-    if (instance != null) {
-      throw new UnsupportedOperationException("WebMessengerServer has already been initialized.");
+    /**
+     * Get the implementation instance
+     *
+     * @return depending on when accessed, may be null
+     */
+    @Nullable
+    public static WebMessengerServer getInstance() {
+        return instance;
     }
-    instance = newInstance;
-  }
 
-  //
+    public static void setInstance(WebMessengerServer newInstance) {
+        if (instance != null) {
+            throw new UnsupportedOperationException("WebMessengerServer has already been initialized.");
+        }
+        instance = newInstance;
+    }
 
-  /**
-   * Get the rate limiter used on the web server
-   *
-   * @return rate limiter
-   */
-  public abstract Optional<RateLimiter> rateLimiter();
+    //
 
-  /**
-   * Set a new rate limiter to be used for default route handlers which are bundled in the
-   * WebMessenger plugin
-   *
-   * @param rateLimiter new rate limiter
-   */
-  public abstract void setRateLimiter(@Nullable RateLimiter rateLimiter);
+    /**
+     * Get the rate limiter used on the web server
+     *
+     * @return rate limiter
+     */
+    public abstract Optional<RateLimiter> rateLimiter();
 
-  /**
-   * Get the WebMessenger plugin version
-   *
-   * @return plugin version
-   */
-  public abstract String version();
+    /**
+     * Set a new rate limiter to be used for default route handlers which are bundled in the
+     * WebMessenger plugin
+     *
+     * @param rateLimiter new rate limiter
+     */
+    public abstract void setRateLimiter(@Nullable RateLimiter rateLimiter);
 
-  /**
-   * Get the Minecraft server {@link Platform} type on which the WebMessenger web server is running
-   * on.
-   *
-   * @return platform
-   */
-  public abstract Platform platform();
+    /**
+     * Get the WebMessenger plugin version
+     *
+     * @return plugin version
+     */
+    public abstract String version();
 
-  /**
-   * Get the registrar where to register custom requests
-   *
-   * @return custom request registrar
-   */
-  public abstract CustomRequestRegistrar customRequestRegistrar();
+    /**
+     * Get the Minecraft server {@link Platform} type on which the WebMessenger web server is running
+     * on.
+     *
+     * @return platform
+     */
+    public abstract Platform platform();
 
-  /**
-   * Get the event bus of this server for listening to the packaged events with the WebMessenger API
-   *
-   * @return event bus
-   */
-  public abstract EventBus eventBus();
+    /**
+     * Get the registrar where to register custom requests
+     *
+     * @return custom request registrar
+     */
+    public abstract CustomRequestRegistrar customRequestRegistrar();
+
+    /**
+     * Get the event bus of this server for listening to the packaged events with the WebMessenger API
+     *
+     * @return event bus
+     */
+    public abstract EventBus eventBus();
 }

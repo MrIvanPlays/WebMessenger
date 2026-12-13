@@ -30,23 +30,23 @@ import org.jspecify.annotations.Nullable;
 
 @NullMarked
 record RequestMetadataImpl(
-    Identifier identifier,
-    String route,
-    RequestType type,
-    @Nullable List<CustomHeader> requiredHeaders,
-    @Nullable String description,
-    boolean shallAuthenticate)
-    implements RequestMetadata {
+        Identifier identifier,
+        String route,
+        RequestType type,
+        @Nullable List<CustomHeader> requiredHeaders,
+        @Nullable String description,
+        boolean shallAuthenticate)
+        implements RequestMetadata {
 
-  RequestMetadataImpl {
-    Objects.requireNonNull(identifier, "identifier");
-    Objects.requireNonNull(route, "route");
-    Objects.requireNonNull(type, "type");
-    if (route.isEmpty()) {
-      throw new IllegalArgumentException("route cannot be empty");
+    RequestMetadataImpl {
+        Objects.requireNonNull(identifier, "identifier");
+        Objects.requireNonNull(route, "route");
+        Objects.requireNonNull(type, "type");
+        if (route.isEmpty()) {
+            throw new IllegalArgumentException("route cannot be empty");
+        }
+        if (route.charAt(0) != '/') {
+            throw new IllegalArgumentException("route must start with '/'");
+        }
     }
-    if (route.charAt(0) != '/') {
-      throw new IllegalArgumentException("route must start with '/'");
-    }
-  }
 }

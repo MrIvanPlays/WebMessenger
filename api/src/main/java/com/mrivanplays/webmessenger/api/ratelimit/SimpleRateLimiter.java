@@ -34,65 +34,65 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public final class SimpleRateLimiter implements RateLimiter {
 
-  /**
-   * Create a new rate limiter
-   *
-   * @param settings rate limit settings
-   * @return new simple rate limiter
-   */
-  public static SimpleRateLimiter of(Settings settings) {
-    return new SimpleRateLimiter(settings);
-  }
-
-  private final Settings settings;
-  private final Map<InetAddress, Deque<Long>> stored = new ConcurrentHashMap<>();
-
-  private SimpleRateLimiter(Settings settings) {
-    this.settings = Objects.requireNonNull(settings, "settings");
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  public Settings settings() {
-    return settings;
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  public boolean process(InetSocketAddress address) {
-    Objects.requireNonNull(address, "address");
-    Deque<Long> timestamps = stored.get(address.getAddress());
-    long currentTimeMillis = System.currentTimeMillis();
-    if (timestamps == null) {
-      timestamps = new ConcurrentLinkedDeque<>();
-      timestamps.addLast(System.currentTimeMillis());
-      stored.put(address.getAddress(), timestamps);
-      return true;
+    /**
+     * Create a new rate limiter
+     *
+     * @param settings rate limit settings
+     * @return new simple rate limiter
+     */
+    public static SimpleRateLimiter of(Settings settings) {
+        return new SimpleRateLimiter(settings);
     }
 
-    // cleanup
-    while (!timestamps.isEmpty()
-        && timestamps.getFirst()
-            < (currentTimeMillis - (settings.windowPeriod().getSeconds() * 1000))) {
-      timestamps.removeFirst();
+    private final Settings settings;
+    private final Map<InetAddress, Deque<Long>> stored = new ConcurrentHashMap<>();
+
+    private SimpleRateLimiter(Settings settings) {
+        this.settings = Objects.requireNonNull(settings, "settings");
     }
 
-    if (timestamps.size() >= settings.threshold()) {
-      return false;
+    /** {@inheritDoc} */
+    @Override
+    public Settings settings() {
+        return settings;
     }
 
-    timestamps.addLast(currentTimeMillis);
-    return true;
-  }
+    /** {@inheritDoc} */
+    @Override
+    public boolean process(InetSocketAddress address) {
+        Objects.requireNonNull(address, "address");
+        Deque<Long> timestamps = stored.get(address.getAddress());
+        long currentTimeMillis = System.currentTimeMillis();
+        if (timestamps == null) {
+            timestamps = new ConcurrentLinkedDeque<>();
+            timestamps.addLast(System.currentTimeMillis());
+            stored.put(address.getAddress(), timestamps);
+            return true;
+        }
 
-  /** {@inheritDoc} */
-  @Override
-  public long remainingRequests(InetSocketAddress address) {
-    Objects.requireNonNull(address, "address");
-    Deque<Long> timestamps = stored.get(address.getAddress());
-    if (timestamps == null) {
-      return settings.threshold();
+        // cleanup
+        while (!timestamps.isEmpty()
+                && timestamps.getFirst()
+                        < (currentTimeMillis - (settings.windowPeriod().getSeconds() * 1000))) {
+            timestamps.removeFirst();
+        }
+
+        if (timestamps.size() >= settings.threshold()) {
+            return false;
+        }
+
+        timestamps.addLast(currentTimeMillis);
+        return true;
     }
-    return settings.threshold() - timestamps.size();
-  }
+
+    /** {@inheritDoc} */
+    @Override
+    public long remainingRequests(InetSocketAddress address) {
+        Objects.requireNonNull(address, "address");
+        Deque<Long> timestamps = stored.get(address.getAddress());
+        if (timestamps == null) {
+            return settings.threshold();
+        }
+        return settings.threshold() - timestamps.size();
+    }
 }

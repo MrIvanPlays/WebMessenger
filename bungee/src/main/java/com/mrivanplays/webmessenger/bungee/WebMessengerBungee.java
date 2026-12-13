@@ -27,22 +27,21 @@ import net.md_5.bungee.api.plugin.Plugin;
 
 public final class WebMessengerBungee extends Plugin {
 
-  private WebMessengerPlugin plugin;
+    private WebMessengerPlugin plugin;
 
-  @Override
-  public void onEnable() {
-    plugin =
-        new WebMessengerPlugin(
-            PluginLogger.fromJavaLogger(getLogger()),
-            getDataFolder().toPath(),
-            getDescription().getVersion());
-    plugin.setDataProvider(new BungeeDataProvider());
-    plugin.setAsyncExecutor(r -> getProxy().getScheduler().runAsync(this, r));
-    plugin.enable();
-  }
+    @Override
+    public void onEnable() {
+        plugin = new WebMessengerPlugin(
+                PluginLogger.fromJavaLogger(getLogger()),
+                getDataFolder().toPath(),
+                getDescription().getVersion());
+        plugin.setDataProvider(new BungeeDataProvider());
+        plugin.setAsyncExecutor(r -> getProxy().getScheduler().runAsync(this, r));
+        plugin.enable();
+    }
 
-  @Override
-  public void onDisable() {
-    plugin.disable();
-  }
+    @Override
+    public void onDisable() {
+        plugin.disable();
+    }
 }

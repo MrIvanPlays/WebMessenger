@@ -59,201 +59,194 @@ import org.jspecify.annotations.NullMarked;
 
 public class WebServerBootstrapTest {
 
-  static class EventListener implements WMSubscriptionEventListener {
+    static class EventListener implements WMSubscriptionEventListener {
 
-    private WebMessengerPlugin plugin;
+        private WebMessengerPlugin plugin;
 
-    public EventListener(WebMessengerPlugin plugin) {
-      this.plugin = plugin;
+        public EventListener(WebMessengerPlugin plugin) {
+            this.plugin = plugin;
+        }
+
+        @Override
+        public Identifier webMessengerIdentifier() {
+            return new Identifier("my", "pluginname");
+        }
+
+        @Subscribe
+        public void onCustomRequest(CustomRequestRegisterEvent event) {
+            plugin.getLogger()
+                    .info("'"
+                            + event.requestMetadata().identifier().asName()
+                            + " ' registered for route '"
+                            + event.requestMetadata().route()
+                            + "'");
+        }
+
+        @Subscribe
+        public void onHandle(HttpRequestHandleEvent event) {
+            plugin.getLogger()
+                    .info("Handling request: " + event.context().metadata().route());
+        }
     }
 
-    @Override
-    public Identifier webMessengerIdentifier() {
-      return new Identifier("my", "pluginname");
+    void main(String[] args) {
+        WebMessengerPlugin plugin =
+                new WebMessengerPlugin(PluginLogger.fromJavaLogger(Logger.getLogger("test")), Path.of("."), null);
+        plugin.setDataProvider(new TestSDPImpl());
+        plugin.setAsyncExecutor(Runnable::run);
+        plugin.enable();
+        this.registerCustomRequest();
+        ToBeUnregisteredRequest toBeUnregistered = new ToBeUnregisteredRequest();
+        WebMessengerServer.getInstance().customRequestRegistrar().registerRequest(toBeUnregistered);
+        try (ScheduledExecutorService scheduled = Executors.newSingleThreadScheduledExecutor()) {
+            scheduled.schedule(
+                    () -> WebMessengerServer.getInstance()
+                            .customRequestRegistrar()
+                            .unregisterRequest(toBeUnregistered.metadata()),
+                    1,
+                    TimeUnit.MINUTES);
+        }
+        SubscribedEventListenerBakery.registerListeners(
+                WebMessengerServer.getInstance().eventBus(), new EventListener(plugin));
     }
 
-    @Subscribe
-    public void onCustomRequest(CustomRequestRegisterEvent event) {
-      plugin
-          .getLogger()
-          .info(
-              "'"
-                  + event.requestMetadata().identifier().asName()
-                  + " ' registered for route '"
-                  + event.requestMetadata().route()
-                  + "'");
+    void registerCustomRequest() {
+        // since this is not a unit test file I have the possibility
+        // to add a bit of randomness just to be sure that requests register
+        // on runtime
+        int random = new Random().nextInt(1, 100);
+        System.out.println("random is " + random);
+        if (random < 50) {
+            // register now
+            WebMessengerServer.getInstance().customRequestRegistrar().registerRequest(new CustomRequestTest());
+        } else {
+            // register after 30 seconds
+            try (ScheduledExecutorService scheduled = Executors.newSingleThreadScheduledExecutor()) {
+                scheduled.schedule(
+                        () -> WebMessengerServer.getInstance()
+                                .customRequestRegistrar()
+                                .registerRequest(new CustomRequestTest()),
+                        30,
+                        TimeUnit.SECONDS);
+            }
+        }
     }
 
-    @Subscribe
-    public void onHandle(HttpRequestHandleEvent event) {
-      plugin.getLogger().info("Handling request: " + event.context().metadata().route());
-    }
-  }
+    class TestSDPImpl implements ServerDataProvider {
 
-  void main(String[] args) {
-    WebMessengerPlugin plugin =
-        new WebMessengerPlugin(
-            PluginLogger.fromJavaLogger(Logger.getLogger("test")), Path.of("."), null);
-    plugin.setDataProvider(new TestSDPImpl());
-    plugin.setAsyncExecutor(Runnable::run);
-    plugin.enable();
-    this.registerCustomRequest();
-    ToBeUnregisteredRequest toBeUnregistered = new ToBeUnregisteredRequest();
-    WebMessengerServer.getInstance().customRequestRegistrar().registerRequest(toBeUnregistered);
-    try (ScheduledExecutorService scheduled = Executors.newSingleThreadScheduledExecutor()) {
-      scheduled.schedule(
-          () ->
-              WebMessengerServer.getInstance()
-                  .customRequestRegistrar()
-                  .unregisterRequest(toBeUnregistered.metadata()),
-          1,
-          TimeUnit.MINUTES);
-    }
-    SubscribedEventListenerBakery.registerListeners(
-        WebMessengerServer.getInstance().eventBus(), new EventListener(plugin));
-  }
+        @Override
+        public PlayerInfo playerInfo(String name) {
+            return new PlayerInfo(name, UUID.randomUUID(), null);
+        }
 
-  void registerCustomRequest() {
-    // since this is not a unit test file I have the possibility
-    // to add a bit of randomness just to be sure that requests register
-    // on runtime
-    int random = new Random().nextInt(1, 100);
-    System.out.println("random is " + random);
-    if (random < 50) {
-      // register now
-      WebMessengerServer.getInstance()
-          .customRequestRegistrar()
-          .registerRequest(new CustomRequestTest());
-    } else {
-      // register after 30 seconds
-      try (ScheduledExecutorService scheduled = Executors.newSingleThreadScheduledExecutor()) {
-        scheduled.schedule(
-            () ->
-                WebMessengerServer.getInstance()
-                    .customRequestRegistrar()
-                    .registerRequest(new CustomRequestTest()),
-            30,
-            TimeUnit.SECONDS);
-      }
-    }
-  }
+        @Override
+        public PlayerInfo playerInfo(UUID uuid) {
+            return null;
+        }
 
-  class TestSDPImpl implements ServerDataProvider {
+        @Override
+        public CompletableFuture<Boolean> performCommand(String command) {
+            System.out.println("performing cmd: " + command);
+            return CompletableFuture.completedFuture(true);
+        }
 
-    @Override
-    public PlayerInfo playerInfo(String name) {
-      return new PlayerInfo(name, UUID.randomUUID(), null);
-    }
+        @Override
+        public ServerInfo serverInfo(String serverName) {
+            return new ServerInfo() {
+                @Override
+                public int onlinePlayers() {
+                    return 10;
+                }
 
-    @Override
-    public PlayerInfo playerInfo(UUID uuid) {
-      return null;
-    }
+                @Override
+                public Collection<PlayerInfo> connectedPlayers() {
+                    return List.of();
+                }
 
-    @Override
-    public CompletableFuture<Boolean> performCommand(String command) {
-      System.out.println("performing cmd: " + command);
-      return CompletableFuture.completedFuture(true);
-    }
+                @Override
+                public String name() {
+                    return serverName;
+                }
 
-    @Override
-    public ServerInfo serverInfo(String serverName) {
-      return new ServerInfo() {
+                @Override
+                public CompletableFuture<ServerPing> ping() {
+                    return CompletableFuture.completedFuture(new ServerPing("26.3", true, "MOTD"));
+                }
+            };
+        }
+
+        @Override
+        public Platform type() {
+            return Platform.BUNGEECORD;
+        }
+
+        private Map<String, byte[]> cookies = new HashMap<>();
+
+        @Override
+        public CompletableFuture<byte[]> retrieveCookieFor(Either<String, UUID> info, String cookie) {
+            return CompletableFuture.completedFuture(cookies.getOrDefault(cookie, null));
+        }
+
+        @Override
+        public boolean storeCookie(Either<String, UUID> info, String cookie, byte[] data) {
+            cookies.put(cookie, data);
+            System.out.println("stored cookie " + new String(data, StandardCharsets.UTF_8));
+            return true;
+        }
+
         @Override
         public int onlinePlayers() {
-          return 10;
+            return 30;
         }
 
         @Override
         public Collection<PlayerInfo> connectedPlayers() {
-          return List.of();
+            return List.of();
         }
 
         @Override
         public String name() {
-          return serverName;
+            return "bungeecord";
         }
 
         @Override
         public CompletableFuture<ServerPing> ping() {
-          return CompletableFuture.completedFuture(new ServerPing("26.3", true, "MOTD"));
+            return CompletableFuture.completedFuture(new ServerPing("26.3", true, "MOTD"));
         }
-      };
     }
 
-    @Override
-    public Platform type() {
-      return Platform.BUNGEECORD;
+    @NullMarked
+    class CustomRequestTest implements CustomRequest {
+
+        @Override
+        public RequestMetadata metadata() {
+            return RequestMetadata.of(new Identifier("my", "pluginname"), "/custom", RequestType.GET);
+        }
+
+        @Override
+        public void handle(RequestResponseContext ctx) throws IOException {
+            ctx.setResponseCode(200);
+            JsonObject o = new JsonObject();
+            o.addProperty("hello", "my name is anton");
+            o.addProperty("every", "morning i get up and go to school");
+            ctx.writeResponse(o);
+        }
     }
 
-    private Map<String, byte[]> cookies = new HashMap<>();
+    @NullMarked
+    class ToBeUnregisteredRequest implements CustomRequest {
 
-    @Override
-    public CompletableFuture<byte[]> retrieveCookieFor(Either<String, UUID> info, String cookie) {
-      return CompletableFuture.completedFuture(cookies.getOrDefault(cookie, null));
+        @Override
+        public RequestMetadata metadata() {
+            return RequestMetadata.of(new Identifier("my", "pluginname"), "/toUnregister", RequestType.GET);
+        }
+
+        @Override
+        public void handle(RequestResponseContext ctx) throws IOException {
+            ctx.setResponseCode(200);
+            JsonObject o = new JsonObject();
+            o.addProperty("lorem", "ipsum dolor sit amet");
+            ctx.writeResponse(o);
+        }
     }
-
-    @Override
-    public boolean storeCookie(Either<String, UUID> info, String cookie, byte[] data) {
-      cookies.put(cookie, data);
-      System.out.println("stored cookie " + new String(data, StandardCharsets.UTF_8));
-      return true;
-    }
-
-    @Override
-    public int onlinePlayers() {
-      return 30;
-    }
-
-    @Override
-    public Collection<PlayerInfo> connectedPlayers() {
-      return List.of();
-    }
-
-    @Override
-    public String name() {
-      return "bungeecord";
-    }
-
-    @Override
-    public CompletableFuture<ServerPing> ping() {
-      return CompletableFuture.completedFuture(new ServerPing("26.3", true, "MOTD"));
-    }
-  }
-
-  @NullMarked
-  class CustomRequestTest implements CustomRequest {
-
-    @Override
-    public RequestMetadata metadata() {
-      return RequestMetadata.of(new Identifier("my", "pluginname"), "/custom", RequestType.GET);
-    }
-
-    @Override
-    public void handle(RequestResponseContext ctx) throws IOException {
-      ctx.setResponseCode(200);
-      JsonObject o = new JsonObject();
-      o.addProperty("hello", "my name is anton");
-      o.addProperty("every", "morning i get up and go to school");
-      ctx.writeResponse(o);
-    }
-  }
-
-  @NullMarked
-  class ToBeUnregisteredRequest implements CustomRequest {
-
-    @Override
-    public RequestMetadata metadata() {
-      return RequestMetadata.of(
-          new Identifier("my", "pluginname"), "/toUnregister", RequestType.GET);
-    }
-
-    @Override
-    public void handle(RequestResponseContext ctx) throws IOException {
-      ctx.setResponseCode(200);
-      JsonObject o = new JsonObject();
-      o.addProperty("lorem", "ipsum dolor sit amet");
-      ctx.writeResponse(o);
-    }
-  }
 }

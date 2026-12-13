@@ -59,132 +59,131 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public interface RequestResponseContext {
 
-  /**
-   * Writes a {@link JsonElement JSON} response to the request.
-   *
-   * @param response response to write
-   * @throws IOException if an i/o error occurs
-   * @throws NullPointerException if the response is null, or the response code has not been set
-   */
-  void writeResponse(JsonElement response) throws IOException;
+    /**
+     * Writes a {@link JsonElement JSON} response to the request.
+     *
+     * @param response response to write
+     * @throws IOException if an i/o error occurs
+     * @throws NullPointerException if the response is null, or the response code has not been set
+     */
+    void writeResponse(JsonElement response) throws IOException;
 
-  /**
-   * Get a url attribute if present.
-   *
-   * <p>An attribute represents the information appended to the url via "?" For example a request of
-   * <code>/myRequest?name=IAmCool&myCustomParam=1</code> will result in attributes <code>name
-   * </code> and <code>myCustomParam</code> present with values of <code>IAmCool</code> and <code>1
-   * </code>.
-   *
-   * @param name attribute name
-   * @return populated optional if present, empty optional otherwise
-   */
-  Optional<String> attribute(String name);
+    /**
+     * Get a url attribute if present.
+     *
+     * <p>An attribute represents the information appended to the url via "?" For example a request of
+     * <code>/myRequest?name=IAmCool&myCustomParam=1</code> will result in attributes <code>name
+     * </code> and <code>myCustomParam</code> present with values of <code>IAmCool</code> and <code>1
+     * </code>.
+     *
+     * @param name attribute name
+     * @return populated optional if present, empty optional otherwise
+     */
+    Optional<String> attribute(String name);
 
-  /**
-   * Set the response code before writing a response body
-   *
-   * @param httpCode response code (ex. 200 - success, 404 - not found, 403 - forbidden)
-   * @throws IllegalArgumentException if done ( {@link #isDone()} )
-   */
-  void setResponseCode(int httpCode);
+    /**
+     * Set the response code before writing a response body
+     *
+     * @param httpCode response code (ex. 200 - success, 404 - not found, 403 - forbidden)
+     * @throws IllegalArgumentException if done ( {@link #isDone()} )
+     */
+    void setResponseCode(int httpCode);
 
-  /**
-   * Get the request body if present.
-   *
-   * @return populated optional if present, empty optional otherwise
-   */
-  Optional<InputStream> requestBody();
+    /**
+     * Get the request body if present.
+     *
+     * @return populated optional if present, empty optional otherwise
+     */
+    Optional<InputStream> requestBody();
 
-  /**
-   * Read the request body as {@link JsonObject json object} if it's present.
-   *
-   * @param gson Gson instance to parse from
-   * @return populated optional if present, empty optional otherwise
-   * @throws IOException if an i/o error occurs
-   */
-  default Optional<JsonObject> readRequestBodyAsJson(Gson gson) throws IOException {
-    Objects.requireNonNull(gson, "gson");
-    var body = this.requestBody();
-    if (body.isEmpty()) {
-      return Optional.empty();
+    /**
+     * Read the request body as {@link JsonObject json object} if it's present.
+     *
+     * @param gson Gson instance to parse from
+     * @return populated optional if present, empty optional otherwise
+     * @throws IOException if an i/o error occurs
+     */
+    default Optional<JsonObject> readRequestBodyAsJson(Gson gson) throws IOException {
+        Objects.requireNonNull(gson, "gson");
+        var body = this.requestBody();
+        if (body.isEmpty()) {
+            return Optional.empty();
+        }
+        var stream = body.get();
+        return Optional.of(gson.fromJson(new String(stream.readAllBytes(), StandardCharsets.UTF_8), JsonObject.class));
     }
-    var stream = body.get();
-    return Optional.of(
-        gson.fromJson(new String(stream.readAllBytes(), StandardCharsets.UTF_8), JsonObject.class));
-  }
 
-  /**
-   * Get a header (if available) which the request contains.
-   *
-   * @param key request header key
-   * @return populated optional if present, empty optional otherwise
-   */
-  Optional<CustomHeader> requestHeader(String key);
+    /**
+     * Get a header (if available) which the request contains.
+     *
+     * @param key request header key
+     * @return populated optional if present, empty optional otherwise
+     */
+    Optional<CustomHeader> requestHeader(String key);
 
-  /**
-   * Utility method to directly check whether a request header is present
-   *
-   * @param key request header key
-   * @return true if present, false otherwise
-   */
-  default boolean hasRequestHeader(String key) {
-    return requestHeader(key).isPresent();
-  }
-
-  /**
-   * Add a custom header to the response when written
-   *
-   * @param header custom header to add
-   * @throws IllegalArgumentException if done ( {@link #isDone()} )
-   */
-  void addResponseHeader(CustomHeader header);
-
-  /**
-   * Returns whether this response context was already handled.
-   *
-   * <p>Contract is, if {@link #writeResponse(JsonElement)} was not called at the time of checking,
-   * this will always return <code>false</code>, otherwise checked after <code>writeResponse</code>
-   * is called, will return <code>true</code>
-   *
-   * @return whether this context has written a response already
-   */
-  boolean isDone();
-
-  /**
-   * Get the remote address which did the request
-   *
-   * @return remote address
-   */
-  InetSocketAddress remoteAddress();
-
-  /**
-   * Get the request metadata this context was constructed from.
-   *
-   * @return request metadata
-   */
-  RequestMetadata metadata();
-
-  /**
-   * Get the request type method this request used.
-   *
-   * @return request type method string
-   */
-  String requestUsedType();
-
-  /**
-   * Get the request type method this request used as a {@link RequestType request type} constant.
-   *
-   * <p>May return <code>null</code>, since not all HTTP method request types are present in the
-   * request type enum.
-   *
-   * @return request type method enum, or null
-   */
-  default @Nullable RequestType requestUsedTypeParsed() {
-    try {
-      return RequestType.valueOf(this.requestUsedType().toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
-      return null;
+    /**
+     * Utility method to directly check whether a request header is present
+     *
+     * @param key request header key
+     * @return true if present, false otherwise
+     */
+    default boolean hasRequestHeader(String key) {
+        return requestHeader(key).isPresent();
     }
-  }
+
+    /**
+     * Add a custom header to the response when written
+     *
+     * @param header custom header to add
+     * @throws IllegalArgumentException if done ( {@link #isDone()} )
+     */
+    void addResponseHeader(CustomHeader header);
+
+    /**
+     * Returns whether this response context was already handled.
+     *
+     * <p>Contract is, if {@link #writeResponse(JsonElement)} was not called at the time of checking,
+     * this will always return <code>false</code>, otherwise checked after <code>writeResponse</code>
+     * is called, will return <code>true</code>
+     *
+     * @return whether this context has written a response already
+     */
+    boolean isDone();
+
+    /**
+     * Get the remote address which did the request
+     *
+     * @return remote address
+     */
+    InetSocketAddress remoteAddress();
+
+    /**
+     * Get the request metadata this context was constructed from.
+     *
+     * @return request metadata
+     */
+    RequestMetadata metadata();
+
+    /**
+     * Get the request type method this request used.
+     *
+     * @return request type method string
+     */
+    String requestUsedType();
+
+    /**
+     * Get the request type method this request used as a {@link RequestType request type} constant.
+     *
+     * <p>May return <code>null</code>, since not all HTTP method request types are present in the
+     * request type enum.
+     *
+     * @return request type method enum, or null
+     */
+    default @Nullable RequestType requestUsedTypeParsed() {
+        try {
+            return RequestType.valueOf(this.requestUsedType().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
 }

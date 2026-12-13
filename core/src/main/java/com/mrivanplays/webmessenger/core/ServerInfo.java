@@ -26,11 +26,11 @@ import java.util.concurrent.CompletableFuture;
 
 public interface ServerInfo {
 
-  int onlinePlayers();
+    int onlinePlayers();
 
-  Collection<PlayerInfo> connectedPlayers();
+    Collection<PlayerInfo> connectedPlayers();
 
-  String name();
+    String name();
 
-  CompletableFuture<ServerPing> ping();
+    CompletableFuture<ServerPing> ping();
 }

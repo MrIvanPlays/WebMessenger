@@ -36,95 +36,93 @@ import org.bukkit.entity.Player;
 
 public class BukkitDataProvider implements ServerDataProvider {
 
-  private final ServerPing ping;
-  private final WebMessengerBukkit plugin;
+    private final ServerPing ping;
+    private final WebMessengerBukkit plugin;
 
-  public BukkitDataProvider(WebMessengerBukkit plugin) {
-    this.ping = new ServerPing(Bukkit.getMinecraftVersion(), true, Bukkit.getMotd());
-    this.plugin = plugin;
-  }
-
-  @Override
-  public PlayerInfo playerInfo(String name) {
-    Player p = Bukkit.getPlayer(name);
-    if (p == null) {
-      return null;
+    public BukkitDataProvider(WebMessengerBukkit plugin) {
+        this.ping = new ServerPing(Bukkit.getMinecraftVersion(), true, Bukkit.getMotd());
+        this.plugin = plugin;
     }
-    return new PlayerInfo(p.getName(), p.getUniqueId(), this);
-  }
 
-  @Override
-  public PlayerInfo playerInfo(UUID uuid) {
-    Player p = Bukkit.getPlayer(uuid);
-    if (p == null) {
-      return null;
+    @Override
+    public PlayerInfo playerInfo(String name) {
+        Player p = Bukkit.getPlayer(name);
+        if (p == null) {
+            return null;
+        }
+        return new PlayerInfo(p.getName(), p.getUniqueId(), this);
     }
-    return new PlayerInfo(p.getName(), p.getUniqueId(), this);
-  }
 
-  @Override
-  public CompletableFuture<Boolean> performCommand(String command) {
-    return CompletableFuture.supplyAsync(
-        () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command),
-        t -> Bukkit.getScheduler().runTask(plugin, t));
-  }
-
-  @Override
-  public ServerInfo serverInfo(String serverName) {
-    return null;
-  }
-
-  @Override
-  public Platform type() {
-    return PlatformIdentifier.get();
-  }
-
-  @Override
-  public CompletableFuture<byte[]> retrieveCookieFor(Either<String, UUID> info, String cookie) {
-    var player =
-        info.type().isLeft()
-            ? Bukkit.getPlayer(info.left().get())
-            : Bukkit.getPlayer(info.right().get());
-    if (player == null) {
-      return CompletableFuture.completedFuture(null);
+    @Override
+    public PlayerInfo playerInfo(UUID uuid) {
+        Player p = Bukkit.getPlayer(uuid);
+        if (p == null) {
+            return null;
+        }
+        return new PlayerInfo(p.getName(), p.getUniqueId(), this);
     }
-    var spl = cookie.split(":");
-    return player.retrieveCookie(new NamespacedKey(spl[0], spl[1]));
-  }
 
-  @Override
-  public boolean storeCookie(Either<String, UUID> info, String cookie, byte[] data) {
-    var player =
-        info.type().isLeft()
-            ? Bukkit.getPlayer(info.left().get())
-            : Bukkit.getPlayer(info.right().get());
-    if (player == null) {
-      return false;
+    @Override
+    public CompletableFuture<Boolean> performCommand(String command) {
+        return CompletableFuture.supplyAsync(
+                () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command),
+                t -> Bukkit.getScheduler().runTask(plugin, t));
     }
-    var spl = cookie.split(":");
-    player.storeCookie(new NamespacedKey(spl[0], spl[1]), data);
-    return true;
-  }
 
-  @Override
-  public int onlinePlayers() {
-    return Bukkit.getOnlinePlayers().size();
-  }
+    @Override
+    public ServerInfo serverInfo(String serverName) {
+        return null;
+    }
 
-  @Override
-  public Collection<PlayerInfo> connectedPlayers() {
-    return Bukkit.getOnlinePlayers().stream()
-        .map(p -> new PlayerInfo(p.getName(), p.getUniqueId(), this))
-        .toList();
-  }
+    @Override
+    public Platform type() {
+        return PlatformIdentifier.get();
+    }
 
-  @Override
-  public String name() {
-    return "Bukkit";
-  }
+    @Override
+    public CompletableFuture<byte[]> retrieveCookieFor(Either<String, UUID> info, String cookie) {
+        var player = info.type().isLeft()
+                ? Bukkit.getPlayer(info.left().get())
+                : Bukkit.getPlayer(info.right().get());
+        if (player == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        var spl = cookie.split(":");
+        return player.retrieveCookie(new NamespacedKey(spl[0], spl[1]));
+    }
 
-  @Override
-  public CompletableFuture<ServerPing> ping() {
-    return CompletableFuture.completedFuture(ping);
-  }
+    @Override
+    public boolean storeCookie(Either<String, UUID> info, String cookie, byte[] data) {
+        var player = info.type().isLeft()
+                ? Bukkit.getPlayer(info.left().get())
+                : Bukkit.getPlayer(info.right().get());
+        if (player == null) {
+            return false;
+        }
+        var spl = cookie.split(":");
+        player.storeCookie(new NamespacedKey(spl[0], spl[1]), data);
+        return true;
+    }
+
+    @Override
+    public int onlinePlayers() {
+        return Bukkit.getOnlinePlayers().size();
+    }
+
+    @Override
+    public Collection<PlayerInfo> connectedPlayers() {
+        return Bukkit.getOnlinePlayers().stream()
+                .map(p -> new PlayerInfo(p.getName(), p.getUniqueId(), this))
+                .toList();
+    }
+
+    @Override
+    public String name() {
+        return "Bukkit";
+    }
+
+    @Override
+    public CompletableFuture<ServerPing> ping() {
+        return CompletableFuture.completedFuture(ping);
+    }
 }

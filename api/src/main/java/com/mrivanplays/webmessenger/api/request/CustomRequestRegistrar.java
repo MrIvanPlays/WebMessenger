@@ -28,36 +28,36 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public interface CustomRequestRegistrar {
 
-  /**
-   * Register a new custom request
-   *
-   * @param request request to register
-   * @throws IllegalArgumentException if the route given in the {@link RequestMetadata metadata} is
-   *     already registered
-   */
-  void registerRequest(CustomRequest request);
+    /**
+     * Register a new custom request
+     *
+     * @param request request to register
+     * @throws IllegalArgumentException if the route given in the {@link RequestMetadata metadata} is
+     *     already registered
+     */
+    void registerRequest(CustomRequest request);
 
-  /**
-   * Unregister a custom request that is already registered.
-   *
-   * @param metadata request metadata
-   */
-  void unregisterRequest(RequestMetadata metadata);
+    /**
+     * Unregister a custom request that is already registered.
+     *
+     * @param metadata request metadata
+     */
+    void unregisterRequest(RequestMetadata metadata);
 
-  /**
-   * Check if a route is available
-   *
-   * @param route route to check
-   * @return true if available, false otherwise
-   */
-  boolean isRouteAvailable(String route);
+    /**
+     * Check if a route is available
+     *
+     * @param route route to check
+     * @return true if available, false otherwise
+     */
+    boolean isRouteAvailable(String route);
 
-  /**
-   * Get the {@link RequestMetadata request metadata} of the provided route, if such {@link
-   * CustomRequest custom request} is registered.
-   *
-   * @param route route to check
-   * @return populated if present, empty if null
-   */
-  Optional<RequestMetadata> metadataOf(String route);
+    /**
+     * Get the {@link RequestMetadata request metadata} of the provided route, if such {@link
+     * CustomRequest custom request} is registered.
+     *
+     * @param route route to check
+     * @return populated if present, empty if null
+     */
+    Optional<RequestMetadata> metadataOf(String route);
 }

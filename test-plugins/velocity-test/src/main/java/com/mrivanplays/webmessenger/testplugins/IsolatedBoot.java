@@ -28,14 +28,13 @@ import org.slf4j.Logger;
 
 public class IsolatedBoot {
 
-  static void boot(Logger logger) {
-    WebMessengerServer.getInstance()
-        .eventBus()
-        .registerListener(
-            new Identifier("webmessenger", "test"),
-            HttpRequestHandleEvent.class,
-            e ->
-                logger.info(
-                    "WebMessenger is handling request '" + e.context().metadata().route() + "'"));
-  }
+    static void boot(Logger logger) {
+        WebMessengerServer.getInstance()
+                .eventBus()
+                .registerListener(
+                        new Identifier("webmessenger", "test"),
+                        HttpRequestHandleEvent.class,
+                        e -> logger.info("WebMessenger is handling request '"
+                                + e.context().metadata().route() + "'"));
+    }
 }

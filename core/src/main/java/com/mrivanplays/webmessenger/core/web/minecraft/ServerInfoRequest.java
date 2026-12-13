@@ -38,75 +38,72 @@ import java.util.concurrent.CompletableFuture;
 
 public class ServerInfoRequest extends MessengerHttpHandler {
 
-  private final RequestMetadata metadata;
+    private final RequestMetadata metadata;
 
-  public ServerInfoRequest(WebMessengerPlugin plugin) {
-    super(plugin);
-    this.metadata =
-        RequestMetadata.simpleGet(
-            WebMessengerPlugin.API_IDENTIFIER,
-            "/serverInfo",
-            "Get specific server information. If no server is provided, this will fallback to the proxy. Usage: /serverInfo?serverName=<server name>");
-  }
-
-  @Override
-  public RequestMetadata metadata() {
-    return metadata;
-  }
-
-  @Override
-  protected void handle0(HttpExchange exchange) throws IOException {
-    Map<String, String> attributes = Utils.getAttributes(exchange.getRequestURI());
-    String serverNameAttr = attributes.get("serverName");
-    if (serverNameAttr == null) {
-      this.respond(
-          exchange,
-          createResponseBody(getPlugin().getDataProvider())
-              .thenApply(obj -> {
-                obj.addProperty(
-                    "serverSoftwareType",
-                    getPlugin().getDataProvider().type().name().toLowerCase(Locale.ROOT));
-                return obj;
-              }),
-          200);
-    } else {
-      if (!getPlugin().getDataProvider().type().isProxy()) {
-        this.handleGenericErrorResponse(
-            exchange,
-            "Server is not a proxy and cannot provide information for server :" + serverNameAttr,
-            403);
-        return;
-      }
-      ServerInfo serverInfo = getPlugin().getDataProvider().serverInfo(serverNameAttr);
-      if (serverInfo == null) {
-        this.handleGenericErrorResponse(exchange, "Cannot find server: " + serverNameAttr, 404);
-        return;
-      }
-      this.respond(exchange, this.createResponseBody(serverInfo), 200);
+    public ServerInfoRequest(WebMessengerPlugin plugin) {
+        super(plugin);
+        this.metadata = RequestMetadata.simpleGet(
+                WebMessengerPlugin.API_IDENTIFIER,
+                "/serverInfo",
+                "Get specific server information. If no server is provided, this will fallback to the proxy. Usage:"
+                        + " /serverInfo?serverName=<server name>");
     }
-  }
 
-  private CompletableFuture<JsonObject> createResponseBody(ServerInfo serverInfo) {
-    return serverInfo
-        .ping()
-        .thenApply(ping -> {
-          if (ping == null) {
-            ping = new ServerPing("unknown", false, "unknown");
-          }
-          JsonObject responseBody = new JsonObject();
-          responseBody.addProperty("onlinePlayers", serverInfo.onlinePlayers());
-          responseBody.addProperty("serverVersion", ping.version());
-          responseBody.addProperty("motd", ping.motd());
-          responseBody.addProperty("online", ping.online());
-          JsonArray players = new JsonArray();
-          for (PlayerInfo playerInfo : getPlugin().getDataProvider().connectedPlayers()) {
-            JsonObject playerObj = new JsonObject();
-            playerObj.addProperty("name", playerInfo.name());
-            playerObj.addProperty("uuid", playerInfo.uuid().toString());
-            players.add(playerObj);
-          }
-          responseBody.add("players", players);
-          return responseBody;
+    @Override
+    public RequestMetadata metadata() {
+        return metadata;
+    }
+
+    @Override
+    protected void handle0(HttpExchange exchange) throws IOException {
+        Map<String, String> attributes = Utils.getAttributes(exchange.getRequestURI());
+        String serverNameAttr = attributes.get("serverName");
+        if (serverNameAttr == null) {
+            this.respond(
+                    exchange,
+                    createResponseBody(getPlugin().getDataProvider()).thenApply(obj -> {
+                        obj.addProperty(
+                                "serverSoftwareType",
+                                getPlugin().getDataProvider().type().name().toLowerCase(Locale.ROOT));
+                        return obj;
+                    }),
+                    200);
+        } else {
+            if (!getPlugin().getDataProvider().type().isProxy()) {
+                this.handleGenericErrorResponse(
+                        exchange,
+                        "Server is not a proxy and cannot provide information for server :" + serverNameAttr,
+                        403);
+                return;
+            }
+            ServerInfo serverInfo = getPlugin().getDataProvider().serverInfo(serverNameAttr);
+            if (serverInfo == null) {
+                this.handleGenericErrorResponse(exchange, "Cannot find server: " + serverNameAttr, 404);
+                return;
+            }
+            this.respond(exchange, this.createResponseBody(serverInfo), 200);
+        }
+    }
+
+    private CompletableFuture<JsonObject> createResponseBody(ServerInfo serverInfo) {
+        return serverInfo.ping().thenApply(ping -> {
+            if (ping == null) {
+                ping = new ServerPing("unknown", false, "unknown");
+            }
+            JsonObject responseBody = new JsonObject();
+            responseBody.addProperty("onlinePlayers", serverInfo.onlinePlayers());
+            responseBody.addProperty("serverVersion", ping.version());
+            responseBody.addProperty("motd", ping.motd());
+            responseBody.addProperty("online", ping.online());
+            JsonArray players = new JsonArray();
+            for (PlayerInfo playerInfo : getPlugin().getDataProvider().connectedPlayers()) {
+                JsonObject playerObj = new JsonObject();
+                playerObj.addProperty("name", playerInfo.name());
+                playerObj.addProperty("uuid", playerInfo.uuid().toString());
+                players.add(playerObj);
+            }
+            responseBody.add("players", players);
+            return responseBody;
         });
-  }
+    }
 }
